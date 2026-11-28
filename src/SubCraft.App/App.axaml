@@ -1,0 +1,549 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             x:Class="SubCraft.App"
+             RequestedThemeVariant="Dark">
+
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="BgAppBrush" Color="#0B0D12" />
+          <SolidColorBrush x:Key="BgPanelBrush" Color="#12151D" />
+          <SolidColorBrush x:Key="BgPanel2Brush" Color="#171B25" />
+          <SolidColorBrush x:Key="BgPanel3Brush" Color="#1E2330" />
+          <SolidColorBrush x:Key="BgPanel4Brush" Color="#262C3B" />
+          <SolidColorBrush x:Key="StrokeBrush" Color="#242A38" />
+          <SolidColorBrush x:Key="StrokeStrongBrush" Color="#39415A" />
+          <SolidColorBrush x:Key="TextPrimaryBrush" Color="#E8EBF2" />
+          <SolidColorBrush x:Key="TextMutedBrush" Color="#8A93A8" />
+          <SolidColorBrush x:Key="TextDimBrush" Color="#C4CBDB" />
+          <SolidColorBrush x:Key="AccentBrush" Color="#6D8BFF" />
+          <SolidColorBrush x:Key="AccentHoverBrush" Color="#87A0FF" />
+          <SolidColorBrush x:Key="AccentSoftBrush" Color="#246D8BFF" />
+          <SolidColorBrush x:Key="DangerBrush" Color="#FF6B81" />
+          <SolidColorBrush x:Key="DangerSoftBrush" Color="#2AFF6B81" />
+          <SolidColorBrush x:Key="AmberBrush" Color="#FFC861" />
+          <SolidColorBrush x:Key="StageBrush" Color="#000000" />
+          <SolidColorBrush x:Key="TrackBrush" Color="#171B25" />
+          <SolidColorBrush x:Key="ScrollTrackBrush" Color="#1E2330" />
+          <SolidColorBrush x:Key="ScrollThumbBrush" Color="#39415A" />
+          <SolidColorBrush x:Key="BlockBrush" Color="#6D8BFF" />
+          <SolidColorBrush x:Key="PlayheadBrush" Color="#FF5C7A" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="BgAppBrush" Color="#F4F6FB" />
+          <SolidColorBrush x:Key="BgPanelBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="BgPanel2Brush" Color="#F1F4FA" />
+          <SolidColorBrush x:Key="BgPanel3Brush" Color="#E6ECF7" />
+          <SolidColorBrush x:Key="BgPanel4Brush" Color="#DBE3F2" />
+          <SolidColorBrush x:Key="StrokeBrush" Color="#DDE3EE" />
+          <SolidColorBrush x:Key="StrokeStrongBrush" Color="#C6D0E4" />
+          <SolidColorBrush x:Key="TextPrimaryBrush" Color="#1A1F2B" />
+          <SolidColorBrush x:Key="TextMutedBrush" Color="#6B7488" />
+          <SolidColorBrush x:Key="TextDimBrush" Color="#42506B" />
+          <SolidColorBrush x:Key="AccentBrush" Color="#4B6BFF" />
+          <SolidColorBrush x:Key="AccentHoverBrush" Color="#3A58E8" />
+          <SolidColorBrush x:Key="AccentSoftBrush" Color="#1A4B6BFF" />
+          <SolidColorBrush x:Key="DangerBrush" Color="#E5405A" />
+          <SolidColorBrush x:Key="DangerSoftBrush" Color="#1FE5405A" />
+          <SolidColorBrush x:Key="AmberBrush" Color="#A06A00" />
+          <SolidColorBrush x:Key="StageBrush" Color="#000000" />
+          <SolidColorBrush x:Key="TrackBrush" Color="#F1F4FA" />
+          <SolidColorBrush x:Key="ScrollTrackBrush" Color="#E6ECF7" />
+          <SolidColorBrush x:Key="ScrollThumbBrush" Color="#C6D0E4" />
+          <SolidColorBrush x:Key="BlockBrush" Color="#4B6BFF" />
+          <SolidColorBrush x:Key="PlayheadBrush" Color="#E5405A" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+
+      <FontFamily x:Key="FontFamilyDefault">avares://Avalonia.Fonts.Inter/Assets#Inter</FontFamily>
+      <FontFamily x:Key="FontFamilyMono">Cascadia Mono, Consolas, Microsoft YaHei UI</FontFamily>
+      <x:Double x:Key="FontSizeCaption">11.5</x:Double>
+      <x:Double x:Key="FontSizeBody">13</x:Double>
+      <x:Double x:Key="FontSizeSubtitle">14</x:Double>
+      <x:Double x:Key="FontSizeTitle">15</x:Double>
+      <x:Double x:Key="IconSizeSm">12</x:Double>
+      <x:Double x:Key="IconSizeMd">16</x:Double>
+      <x:Double x:Key="IconSizeEmpty">46</x:Double>
+      <CornerRadius x:Key="RadiusWindow">12</CornerRadius>
+      <CornerRadius x:Key="RadiusPanel">12</CornerRadius>
+      <CornerRadius x:Key="RadiusControl">8</CornerRadius>
+
+      <PathGeometry x:Key="Icon.Minimize" Figures="M2 8 H14" />
+      <PathGeometry x:Key="Icon.Maximize" Figures="M2 2 H14 V14 H2 Z" />
+      <PathGeometry x:Key="Icon.Restore" Figures="M4 2 H14 V12 M2 4 H12 V14 H2 Z" />
+      <PathGeometry x:Key="Icon.Close" Figures="M2 2 L14 14 M14 2 L2 14" />
+
+      <!-- ===== 滑块令牌（对齐 SculptFrame Tokens.axaml） ===== -->
+      <x:Double x:Key="SliderThumbSize">18</x:Double>
+      <Thickness x:Key="SliderThumbRingThickness">6</Thickness>
+      <x:Double x:Key="SliderTrackHeight">4</x:Double>
+      <CornerRadius x:Key="RadiusPill">10</CornerRadius>
+
+      <!-- ===== 滑块：隐式 ControlTheme 覆盖 Fluent 模板 =====
+           放在 Application.Resources，优先于 FluentTheme 的 Styles 资源被查找；
+           普通 <Style> 改不动 Fluent 的 Slider 模板与轨道色。 -->
+      <ControlTheme x:Key="{x:Type Slider}" TargetType="Slider">
+        <Setter Property="MinWidth" Value="120" />
+        <Setter Property="MinHeight" Value="{StaticResource SliderThumbSize}" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <DataValidationErrors>
+              <Grid Name="SliderContainer" Background="Transparent" Margin="{TemplateBinding Padding}">
+                <Track Name="PART_Track"
+                       Minimum="{TemplateBinding Minimum}"
+                       Maximum="{TemplateBinding Maximum}"
+                       Value="{TemplateBinding Value, Mode=TwoWay}"
+                       IsDirectionReversed="{TemplateBinding IsDirectionReversed}"
+                       Orientation="{TemplateBinding Orientation}">
+                  <Track.DecreaseButton>
+                    <RepeatButton Name="PART_DecreaseButton" Focusable="False"
+                                  Theme="{StaticResource SliderTrackTheme}" />
+                  </Track.DecreaseButton>
+                  <Track.IncreaseButton>
+                    <RepeatButton Name="PART_IncreaseButton" Focusable="False"
+                                  Theme="{StaticResource SliderTrackTheme}" />
+                  </Track.IncreaseButton>
+                  <Thumb Width="{StaticResource SliderThumbSize}"
+                         Height="{StaticResource SliderThumbSize}"
+                         Theme="{StaticResource SliderThumbTheme}" />
+                </Track>
+              </Grid>
+            </DataValidationErrors>
+          </ControlTemplate>
+        </Setter>
+
+        <Style Selector="^ /template/ RepeatButton">
+          <Setter Property="Height" Value="NaN" />
+          <Setter Property="MinHeight" Value="0" />
+          <Setter Property="Padding" Value="0" />
+          <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="^ /template/ RepeatButton#PART_DecreaseButton">
+          <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="^ /template/ RepeatButton#PART_IncreaseButton">
+          <Setter Property="Background" Value="{DynamicResource StrokeBrush}" />
+        </Style>
+        <Style Selector="^:pointerover /template/ RepeatButton#PART_DecreaseButton">
+          <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
+        </Style>
+        <Style Selector="^ /template/ Thumb">
+          <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+          <Setter Property="BorderBrush" Value="{DynamicResource AccentSoftBrush}" />
+        </Style>
+        <Style Selector="^:pointerover /template/ Thumb, ^:pressed /template/ Thumb">
+          <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
+        </Style>
+        <Style Selector="^:disabled">
+          <Setter Property="Opacity" Value="0.45" />
+        </Style>
+      </ControlTheme>
+
+      <ControlTheme x:Key="SliderThumbTheme" TargetType="Thumb">
+        <Setter Property="Template">
+          <ControlTemplate>
+            <Border Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{StaticResource SliderThumbRingThickness}"
+                    CornerRadius="{StaticResource RadiusPill}" />
+          </ControlTemplate>
+        </Setter>
+      </ControlTheme>
+
+      <ControlTheme x:Key="SliderTrackTheme" TargetType="RepeatButton">
+        <Setter Property="Template">
+          <ControlTemplate>
+            <Grid Background="Transparent">
+              <Border Height="{StaticResource SliderTrackHeight}"
+                      CornerRadius="2"
+                      VerticalAlignment="Center"
+                      Background="{TemplateBinding Background}" />
+            </Grid>
+          </ControlTemplate>
+        </Setter>
+      </ControlTheme>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme />
+
+    <Style Selector="Window">
+      <Setter Property="FontFamily" Value="{StaticResource FontFamilyDefault}" />
+      <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
+    </Style>
+
+    <Style Selector="Button.tool">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Background" Value="{DynamicResource BgPanel2Brush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+      <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.tool:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BgPanel3Brush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StrokeStrongBrush}" />
+    </Style>
+    <Style Selector="Button.tool.primary">
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.tool.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
+      <Setter Property="TextElement.Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.tool.primary /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="TextElement.Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.tool.icon-only">
+      <Setter Property="Width" Value="30" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="Button.tool.sm">
+      <Setter Property="Height" Value="26" />
+      <Setter Property="Padding" Value="9,0" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}" />
+    </Style>
+    <Style Selector="Button.tool.sm.icon-only">
+      <Setter Property="Width" Value="26" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="Button.tool.active">
+      <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    </Style>
+
+    <Style Selector="Button.seg">
+      <Setter Property="Height" Value="26" />
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+      <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.seg:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BgPanel3Brush}" />
+    </Style>
+    <Style Selector="Button.seg.primary">
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.seg.primary /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="TextElement.Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.seg.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
+      <Setter Property="TextElement.Foreground" Value="White" />
+    </Style>
+
+    <Style Selector="Border.btn-group">
+      <Setter Property="Background" Value="{DynamicResource BgPanel2Brush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="ClipToBounds" Value="True" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.seg-divider">
+      <Setter Property="Width" Value="1" />
+      <Setter Property="Background" Value="{DynamicResource StrokeBrush}" />
+    </Style>
+
+    <Style Selector="Slider.zoom-axis">
+      <Setter Property="Height" Value="24" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Button.tl">
+      <Setter Property="Width" Value="24" />
+      <Setter Property="Height" Value="24" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Background" Value="{DynamicResource BgPanel2Brush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource TextDimBrush}" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.tl:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BgPanel3Brush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StrokeStrongBrush}" />
+    </Style>
+    <Style Selector="Button.tl.active">
+      <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Button.tl.wide">
+      <Setter Property="Width" Value="NaN" />
+      <Setter Property="Padding" Value="7,0" />
+      <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="Button.play">
+      <Setter Property="Width" Value="32" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="CornerRadius" Value="16" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.play:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
+      <Setter Property="TextElement.Foreground" Value="White" />
+    </Style>
+
+    <Style Selector="Button.mini">
+      <Setter Property="Width" Value="20" />
+      <Setter Property="Height" Value="20" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.mini:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BgPanel3Brush}" />
+      <Setter Property="TextElement.Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="Button.mini.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+      <Setter Property="TextElement.Foreground" Value="{DynamicResource DangerBrush}" />
+    </Style>
+
+    <Style Selector="Button.win">
+      <Setter Property="Width" Value="38" />
+      <Setter Property="Height" Value="30" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.win:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BgPanel3Brush}" />
+      <Setter Property="TextElement.Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="Button.win.close:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BgPanel3Brush}" />
+      <Setter Property="TextElement.Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+
+    <Style Selector="Border.panel">
+      <Setter Property="Background" Value="{DynamicResource BgPanelBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusPanel}" />
+      <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Border.stage">
+      <Setter Property="Background" Value="{DynamicResource StageBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusPanel}" />
+      <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Border.transport">
+      <Setter Property="Background" Value="{DynamicResource BgPanelBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusPanel}" />
+      <Setter Property="Padding" Value="12,9" />
+    </Style>
+    <Style Selector="Border.sub-plate">
+      <Setter Property="Background" Value="#66000000" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="14,7" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+      <Setter Property="Margin" Value="36,0,36,30" />
+      <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+    <Style Selector="Border.sub-plate TextBlock">
+      <Setter Property="FontSize" Value="19" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Border.splitter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.splitter-bar">
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="CornerRadius" Value="3" />
+    </Style>
+    <Style Selector="Border.splitter:pointerover Border.splitter-bar">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Border.badge">
+      <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="Padding" Value="6,0" />
+      <Setter Property="MinWidth" Value="22" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.badge TextBlock">
+      <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.search-box">
+      <Setter Property="Background" Value="{DynamicResource BgPanel2Brush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}" />
+      <Setter Property="Padding" Value="8,0" />
+      <Setter Property="Height" Value="32" />
+    </Style>
+
+    <Style Selector="TextBox.cue-time">
+      <Setter Property="Width" Value="106" />
+      <Setter Property="Height" Value="24" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="8,0" />
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Background" Value="{DynamicResource BgPanel3Brush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+      <Setter Property="FontFamily" Value="{StaticResource FontFamilyMono}" />
+      <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBox.cue-time:focus /template/ Border#PART_BorderElement">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="TextBox.cue-text">
+      <Setter Property="Background" Value="{DynamicResource BgPanel3Brush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="Padding" Value="7,5" />
+      <Setter Property="MinHeight" Value="32" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+      <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="AcceptsReturn" Value="True" />
+      <Setter Property="VerticalContentAlignment" Value="Top" />
+    </Style>
+    <Style Selector="TextBox.cue-text:focus /template/ Border#PART_BorderElement">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <Style Selector="ComboBox.speed">
+      <Setter Property="Width" Value="68" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="6,0" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ComboBox.speed /template/ Border#Background">
+      <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <Style Selector="ListBox.cue-list">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="8" />
+      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+    </Style>
+    <Style Selector="ListBox.cue-list > ListBoxItem">
+      <Setter Property="Background" Value="{DynamicResource BgPanel2Brush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="Padding" Value="8,7,8,8" />
+      <Setter Property="Margin" Value="0,0,0,6" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="ListBox.cue-list > ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BgPanel2Brush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+    </Style>
+    <Style Selector="ListBox.cue-list > ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+
+    <Style Selector="ic|SymbolIcon.icon">
+      <Setter Property="FontSize" Value="{StaticResource IconSizeSm}" />
+    </Style>
+    <Style Selector="ic|SymbolIcon.empty-icon">
+      <Setter Property="FontSize" Value="{StaticResource IconSizeEmpty}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+    </Style>
+
+    <!-- 时间轴小图标（撤销/重做）：圆形箭头视觉偏大，降一档 -->
+    <Style Selector="ic|SymbolIcon.icon-sm">
+      <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}" />
+    </Style>
+
+    <!-- 另存为：按钮组里仅显示下拉箭头，收窄为图标按钮 -->
+    <Style Selector="Button.seg.icon-only">
+      <Setter Property="Width" Value="30" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+
+    <!-- 时间轴工具按钮：图标与文本内容垂直居中（修复「吸附」文字偏上） -->
+    <Style Selector="Button.tl">
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <!-- 搜索框：外层已有细边框，内部 TextBox 聚焦时不再叠加粗描边 -->
+    <Style Selector="TextBox.search-input /template/ Border#PART_BorderElement">
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="TextBox.search-input:focus /template/ Border#PART_BorderElement">
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+  </Application.Styles>
+</Application>

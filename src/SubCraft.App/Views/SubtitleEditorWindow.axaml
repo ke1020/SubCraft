@@ -1,0 +1,371 @@
+<views:ChromeWindow xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="using:SubCraft.ViewModels"
+                    xmlns:views="using:SubCraft.Views"
+                    xmlns:ctl="using:SubCraft.Controls"
+                    xmlns:ic="using:FluentIcons.Avalonia"
+                    x:Class="SubCraft.Views.SubtitleEditorWindow"
+                    x:DataType="vm:SubtitleEditorViewModel"
+                    Title="{Binding WindowTitle}"
+                    Width="1180" Height="720"
+                    MinWidth="980" MinHeight="620"
+                    WindowStartupLocation="CenterScreen">
+
+  <views:ChromeWindow.KeyBindings>
+    <KeyBinding Gesture="Ctrl+O" Command="{Binding OpenCommand}" />
+    <KeyBinding Gesture="Ctrl+M" Command="{Binding OpenMediaCommand}" />
+    <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
+    <KeyBinding Gesture="Ctrl+Enter" Command="{Binding AddCueCommand}" />
+    <KeyBinding Gesture="Ctrl+P" Command="{Binding TogglePlayCommand}" />
+    <KeyBinding Gesture="Ctrl+Z" Command="{Binding UndoCommand}" />
+    <KeyBinding Gesture="Ctrl+Y" Command="{Binding RedoCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+Z" Command="{Binding RedoCommand}" />
+    <KeyBinding Gesture="Ctrl+OemPlus" Command="{Binding ZoomInCommand}" />
+    <KeyBinding Gesture="Ctrl+OemMinus" Command="{Binding ZoomOutCommand}" />
+    <KeyBinding Gesture="Ctrl+D0" Command="{Binding FitAllCommand}" />
+    <KeyBinding Gesture="Ctrl+F" Command="{Binding ToggleSearchCommand}" />
+    <KeyBinding Gesture="Space" Command="{Binding TogglePlayCommand}" />
+    <KeyBinding Gesture="Ctrl+T" Command="{Binding ToggleTimelineCommand}" />
+  </views:ChromeWindow.KeyBindings>
+
+  <Border x:Name="PART_RootFrame"
+          Background="{DynamicResource BgAppBrush}"
+
+          CornerRadius="12"
+          ClipToBounds="True">
+    <Grid RowDefinitions="44,*">
+
+      <!-- ==================== 自绘标题栏 ==================== -->
+      <Border x:Name="PART_TitleBar"
+              Grid.Row="0"
+              Background="{DynamicResource BgPanelBrush}"
+              BorderBrush="{DynamicResource StrokeBrush}"
+              BorderThickness="0,0,0,1"
+              Padding="14,0,0,0">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Border Width="10" Height="10" CornerRadius="5" Background="{DynamicResource AccentBrush}" />
+            <TextBlock Text="SubCraft" FontSize="{StaticResource FontSizeTitle}" FontWeight="Bold"
+                       Foreground="{DynamicResource TextPrimaryBrush}" />
+            <TextBlock Text="字幕编辑器" FontSize="{StaticResource FontSizeCaption}"
+                       Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
+          </StackPanel>
+
+          <TextBlock Grid.Column="1" Text="{Binding FileName}" Margin="14,0"
+                     FontSize="{StaticResource FontSizeCaption}"
+                     Foreground="{DynamicResource TextDimBrush}" VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis" />
+
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8"
+                      VerticalAlignment="Center" Margin="8,0">
+            <Button Classes="tool" Command="{Binding OpenCommand}" ToolTip.Tip="打开字幕 (Ctrl+O)">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <ic:SymbolIcon Symbol="FolderOpen" Classes="icon" />
+                <TextBlock Text="打开字幕" />
+              </StackPanel>
+            </Button>
+            <Button Classes="tool" Command="{Binding OpenMediaCommand}" ToolTip.Tip="载入媒体 (Ctrl+M)">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <ic:SymbolIcon Symbol="Video" Classes="icon" />
+                <TextBlock Text="载入媒体" />
+              </StackPanel>
+            </Button>
+            <Border Classes="btn-group" VerticalAlignment="Center"
+                    Background="{DynamicResource AccentBrush}"
+                    BorderBrush="{DynamicResource AccentBrush}">
+              <StackPanel Orientation="Horizontal">
+                <Button Classes="seg primary" Command="{Binding SaveCommand}" ToolTip.Tip="保存 (Ctrl+S)">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <ic:SymbolIcon Symbol="Save" Classes="icon" />
+                    <TextBlock Text="保存" />
+                  </StackPanel>
+                </Button>
+                <Border Classes="seg-divider" Background="#33FFFFFF" />
+                <Button Classes="seg icon-only primary" ToolTip.Tip="另存为">
+                  <Button.Flyout>
+                    <MenuFlyout>
+                      <MenuItem Header="SRT 字幕" Click="OnSaveAsSrtClick" />
+                      <MenuItem Header="WebVTT 字幕" Click="OnSaveAsVttClick" />
+                      <MenuItem Header="ASS 字幕" Click="OnSaveAsAssClick" />
+                    </MenuFlyout>
+                  </Button.Flyout>
+                  <ic:SymbolIcon Symbol="ChevronDown" Classes="icon" />
+                </Button>
+              </StackPanel>
+            </Border>
+            <Button Classes="tool icon-only" Command="{Binding ToggleThemeCommand}" ToolTip.Tip="切换主题">
+              <Panel>
+                <ic:SymbolIcon Symbol="WeatherMoon" Classes="icon" IsVisible="{Binding IsDarkTheme}" />
+                <ic:SymbolIcon Symbol="WeatherSunny" Classes="icon" IsVisible="{Binding !IsDarkTheme}" />
+              </Panel>
+            </Button>
+          </StackPanel>
+
+          <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="2"
+                      VerticalAlignment="Center" Margin="8,0,8,0">
+            <Button x:Name="PART_Minimize" Classes="win" ToolTip.Tip="最小化">
+              <ic:SymbolIcon Symbol="Subtract" Classes="icon" />
+            </Button>
+            <Button x:Name="PART_Maximize" Classes="win" ToolTip.Tip="最大化">
+              <Panel>
+                <ic:SymbolIcon x:Name="PART_MaxIcon" Symbol="Maximize" Classes="icon" />
+                <ic:SymbolIcon x:Name="PART_RestoreIcon" Symbol="FullScreenMinimize" Classes="icon" IsVisible="False" />
+              </Panel>
+            </Button>
+            <Button x:Name="PART_Close" Classes="win close" ToolTip.Tip="关闭">
+              <ic:SymbolIcon Symbol="Dismiss" Classes="icon" />
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- ==================== 编辑器 ==================== -->
+      <Grid Grid.Row="1" Margin="12" RowDefinitions="Auto,*,Auto,Auto">
+
+        <!-- 错误条 -->
+        <Border Grid.Row="0" Margin="0,0,0,10" Padding="10,7" CornerRadius="8"
+                Background="{DynamicResource DangerSoftBrush}"
+                BorderBrush="{DynamicResource DangerBrush}" BorderThickness="1"
+                IsVisible="{Binding HasError}">
+          <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource DangerBrush}"
+                     FontSize="{StaticResource FontSizeCaption}" TextWrapping="Wrap" />
+        </Border>
+
+        <!-- 舞台 + 字幕列表 -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,12,Auto">
+          <Grid Grid.Column="0" RowDefinitions="*,Auto">
+            <Border Grid.Row="0" Classes="stage">
+              <Panel>
+                <TextBlock Text="{Binding CurrentSubtitleText}"
+                           HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                           Margin="36,0,36,28" MaxWidth="760" TextAlignment="Center" TextWrapping="Wrap"
+                           FontSize="19" FontWeight="Medium" Foreground="White"
+                           IsHitTestVisible="False">
+                  <TextBlock.Effect>
+                    <DropShadowEffect BlurRadius="8" OffsetX="0" OffsetY="2" Color="Black" Opacity="0.9" />
+                  </TextBlock.Effect>
+                </TextBlock>
+
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8"
+                            IsVisible="{Binding IsAudioPlaceholderVisible}">
+                  <ic:SymbolIcon Symbol="MusicNote1" Classes="empty-icon" />
+                  <TextBlock Text="{Binding MediaName}" FontSize="{StaticResource FontSizeSubtitle}"
+                             FontWeight="SemiBold" Foreground="{DynamicResource TextDimBrush}"
+                             HorizontalAlignment="Center" MaxWidth="360" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="仅音频文件 · 字幕叠加预览" FontSize="{StaticResource FontSizeCaption}"
+                             Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" />
+                </StackPanel>
+
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8"
+                            IsVisible="{Binding ShowEmptyState}" MaxWidth="360">
+                  <ic:SymbolIcon Symbol="SlideTextEdit" Classes="empty-icon" />
+                  <TextBlock Text="拖入视频或音频文件开始编辑" FontSize="{StaticResource FontSizeSubtitle}"
+                             FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
+                             HorizontalAlignment="Center" TextAlignment="Center" />
+                  <TextBlock Text="也可以只导入字幕：点击右上角「打开字幕」"
+                             FontSize="{StaticResource FontSizeCaption}"
+                             Foreground="{DynamicResource TextMutedBrush}"
+                             HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                </StackPanel>
+              </Panel>
+            </Border>
+
+            <!-- 播放控制条 -->
+            <Border Grid.Row="1" Classes="transport" Margin="0,10,0,0">
+              <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="12">
+                <Button Grid.Column="0" Classes="play" Command="{Binding TogglePlayCommand}" ToolTip.Tip="播放 / 暂停 (Ctrl+P)">
+                  <Panel>
+                    <ic:SymbolIcon Symbol="Pause" Classes="icon" Foreground="White" IsVisible="{Binding IsPlaying}" />
+                    <ic:SymbolIcon Symbol="Play" Classes="icon" Foreground="White" IsVisible="{Binding !IsPlaying}" />
+                  </Panel>
+                </Button>
+                <TextBlock Grid.Column="1" Text="{Binding PositionText}" VerticalAlignment="Center"
+                           FontFamily="{StaticResource FontFamilyMono}"
+                           FontSize="{StaticResource FontSizeCaption}"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+                <Slider Grid.Column="2" x:Name="SeekSlider" Minimum="0" Maximum="{Binding Duration}"
+                        Value="{Binding Position, Mode=TwoWay}" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="3" Classes="speed" ItemsSource="{Binding Speeds}"
+                          SelectedItem="{Binding SelectedSpeed, Mode=TwoWay}">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SpeedOption">
+                      <TextBlock Text="{Binding Label}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button Grid.Column="4" Classes="tl" Command="{Binding ToggleTimelineCommand}"
+                        ToolTip.Tip="展开 / 收起时间轴 (Alt+T)">
+                  <Panel>
+                    <ic:SymbolIcon Symbol="ArrowDownload" Classes="icon" IsVisible="{Binding !IsTimelineCollapsed}" />
+                    <ic:SymbolIcon Symbol="ArrowUp" Classes="icon" IsVisible="{Binding IsTimelineCollapsed}" />
+                  </Panel>
+                </Button>
+              </Grid>
+            </Border>
+          </Grid>
+
+          <Border Grid.Column="1" Classes="splitter" Cursor="SizeWestEast"
+                  PointerPressed="OnCueSplitterPressed" ToolTip.Tip="拖动调整字幕列表宽度">
+            <Border Classes="splitter-bar" Width="3" Margin="0,10" HorizontalAlignment="Center" />
+          </Border>
+
+          <!-- 字幕列表面板 -->
+          <Border Grid.Column="2" Classes="panel" Width="{Binding CuePanelWidth}">
+            <Grid RowDefinitions="Auto,Auto,*">
+              <Grid Grid.Row="0" Margin="12,10" ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="8">
+                <TextBlock Grid.Column="0" Text="字幕列表" FontSize="{StaticResource FontSizeBody}"
+                           FontWeight="SemiBold" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                <Border Grid.Column="1" Classes="badge">
+                  <TextBlock Text="{Binding CueCountText}" />
+                </Border>
+                <Button Grid.Column="3" Classes="tool sm icon-only" Command="{Binding ToggleSearchCommand}"
+                        Classes.active="{Binding IsSearchOpen}" ToolTip.Tip="{Binding SearchToggleTip}">
+                  <ic:SymbolIcon Symbol="Search" Classes="icon" />
+                </Button>
+                <Button Grid.Column="4" Classes="tool sm" Command="{Binding AddCueCommand}"
+                        ToolTip.Tip="在播放头处插入 (Ctrl+Enter)">
+                  <StackPanel Orientation="Horizontal" Spacing="5">
+                    <ic:SymbolIcon Symbol="Add" Classes="icon" />
+                    <TextBlock Text="插入" />
+                  </StackPanel>
+                </Button>
+              </Grid>
+
+              <Border Grid.Row="1" Height="{Binding SearchPanelHeight}" ClipToBounds="True">
+                <Border.Transitions>
+                  <Transitions>
+                    <DoubleTransition Property="Height" Duration="0:0:0.24" Easing="CubicEaseOut" />
+                  </Transitions>
+                </Border.Transitions>
+                <Border Classes="search-box" Margin="10,0,10,8">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                    <ic:SymbolIcon Grid.Column="0" Symbol="Search" Classes="icon"
+                                   Foreground="{DynamicResource TextMutedBrush}" />
+                    <TextBox Grid.Column="1" x:Name="SearchBox" Classes="search-input"
+                             Text="{Binding SearchQuery, Mode=TwoWay}"
+                             PlaceholderText="搜索字幕文本或时间…" BorderThickness="0" Background="Transparent"
+                             FontSize="{StaticResource FontSizeCaption}" VerticalContentAlignment="Center" />
+                    <Button Grid.Column="2" Classes="mini" Command="{Binding ClearSearchCommand}"
+                            ToolTip.Tip="清除搜索">
+                      <ic:SymbolIcon Symbol="Dismiss" Classes="icon" />
+                    </Button>
+                  </Grid>
+                </Border>
+              </Border>
+
+              <ListBox Grid.Row="2" Classes="cue-list" ItemsSource="{Binding Cues}"
+                       SelectedItem="{Binding SelectedCue, Mode=TwoWay}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:SubtitleCueItemViewModel">
+                    <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="5">
+                      <Grid Grid.Row="0" ColumnDefinitions="18,106,16,106,*,Auto" ColumnSpacing="5">
+                        <TextBlock Grid.Column="0" Text="{Binding Index}" VerticalAlignment="Center"
+                                   HorizontalAlignment="Center" FontSize="{StaticResource FontSizeCaption}"
+                                   Foreground="{DynamicResource TextMutedBrush}" />
+                        <TextBox Grid.Column="1" Classes="cue-time" Text="{Binding StartText, Mode=TwoWay}" />
+                        <TextBlock Grid.Column="2" Text="→" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                   FontSize="{StaticResource FontSizeCaption}"
+                                   Foreground="{DynamicResource TextMutedBrush}" />
+                        <TextBox Grid.Column="3" Classes="cue-time" Text="{Binding EndText, Mode=TwoWay}" />
+                        <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="2">
+                          <Button Classes="mini" Command="{Binding SeekCommand}" ToolTip.Tip="跳到此处并播放">
+                            <ic:SymbolIcon Symbol="Play" Classes="icon" />
+                          </Button>
+                          <Button Classes="mini danger" Command="{Binding DeleteCommand}" ToolTip.Tip="删除">
+                            <ic:SymbolIcon Symbol="Delete" Classes="icon" />
+                          </Button>
+                        </StackPanel>
+                      </Grid>
+
+                      <TextBox Grid.Row="1" Classes="cue-text" Text="{Binding Text, Mode=TwoWay}"
+                               AcceptsReturn="True" PlaceholderText="输入字幕文本…"
+                               GotFocus="OnCueTextGotFocus" LostFocus="OnCueTextLostFocus" />
+
+                      <TextBlock Grid.Row="2" Text="结束时间需晚于开始时间"
+                                 IsVisible="{Binding !HasValidTimes}"
+                                 FontSize="{StaticResource FontSizeCaption}"
+                                 Foreground="{DynamicResource AmberBrush}" />
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </Grid>
+          </Border>
+        </Grid>
+
+        <!-- 时间轴分隔条 -->
+        <Border Grid.Row="2" Classes="splitter" Height="{Binding TimelineSplitterHeight}"
+                Cursor="SizeNorthSouth" PointerPressed="OnTimelineSplitterPressed">
+          <Border.Transitions>
+            <Transitions>
+              <DoubleTransition Property="Height" Duration="0:0:0.26" Easing="CubicEaseOut" />
+            </Transitions>
+          </Border.Transitions>
+          <Border Classes="splitter-bar" Height="3" Margin="12,0" VerticalAlignment="Center" />
+        </Border>
+
+        <!-- 时间轴 -->
+        <Border Grid.Row="3" Classes="panel" Height="{Binding TimelineAreaHeight}" ClipToBounds="True">
+          <Border.Transitions>
+            <Transitions>
+              <DoubleTransition Property="Height" Duration="0:0:0.28" Easing="CubicEaseOut" />
+            </Transitions>
+          </Border.Transitions>
+          <Grid RowDefinitions="Auto,*">
+            <Grid Grid.Row="0" ColumnDefinitions="Auto,*" Margin="12,8,12,0">
+              <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button Classes="tl" Command="{Binding ZoomOutCommand}" ToolTip.Tip="缩小 (Ctrl+-)">
+                  <ic:SymbolIcon Symbol="Subtract" Classes="icon" />
+                </Button>
+                <Slider x:Name="ZoomAxis" Classes="zoom-axis" Width="132"
+                        Minimum="0" Maximum="100"
+                        Value="{Binding ZoomPercent, Mode=TwoWay}"
+                        VerticalAlignment="Center" ToolTip.Tip="缩放轴：向右放大" />
+                <Button Classes="tl" Command="{Binding ZoomInCommand}" ToolTip.Tip="放大 (Ctrl++)">
+                  <ic:SymbolIcon Symbol="Add" Classes="icon" />
+                </Button>
+                <TextBlock Text="{Binding ZoomText}" Width="44" TextAlignment="Center"
+                           VerticalAlignment="Center" FontSize="{StaticResource FontSizeCaption}"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+                <Button Classes="tl" Command="{Binding FitAllCommand}" ToolTip.Tip="适配全部 (Ctrl+0)">
+                  <ic:SymbolIcon Symbol="ArrowFit" Classes="icon" />
+                </Button>
+                <Border Width="1" Height="18" Margin="2,0" Background="{DynamicResource StrokeBrush}" />
+                <Button Classes="tl" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" ToolTip.Tip="撤销 (Ctrl+Z)">
+                  <ic:SymbolIcon Symbol="ArrowUndo" Classes="icon icon-sm" />
+                </Button>
+                <Button Classes="tl" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" ToolTip.Tip="重做 (Ctrl+Y)">
+                  <ic:SymbolIcon Symbol="ArrowRedo" Classes="icon icon-sm" />
+                </Button>
+                <Button Classes="tl wide" Command="{Binding ToggleSnapCommand}"
+                        Classes.active="{Binding SnapEnabled}" ToolTip.Tip="拖拽时吸附到相邻边界">吸附</Button>
+              </StackPanel>
+              <TextBlock Grid.Column="1" Text="滚轮缩放 · Shift+滚轮平移 · Ctrl/Shift/Alt+←→ 微调"
+                         HorizontalAlignment="Right" VerticalAlignment="Center" Margin="12,0,0,0"
+                         FontSize="{StaticResource FontSizeCaption}"
+                         Foreground="{DynamicResource TextMutedBrush}" />
+            </Grid>
+
+            <ctl:SubtitleTimeline Grid.Row="1" x:Name="Timeline" Margin="12,6,12,10"
+                                  VerticalAlignment="Top"
+                                  Height="{Binding TimelineHeight}"
+                                  Duration="{Binding Duration}"
+                                  Position="{Binding Position}"
+                                  ViewStart="{Binding TimelineViewStart, Mode=TwoWay}"
+                                  ViewSpan="{Binding TimelineViewSpan, Mode=TwoWay}"
+                                  SnapEnabled="{Binding SnapEnabled}"
+                                  IsPlaying="{Binding IsPlaying}"
+                                  Cues="{Binding TimelineCues}" />
+          </Grid>
+        </Border>
+      </Grid>
+
+      <Border Grid.Row="0" Grid.RowSpan="2"
+              BorderBrush="{DynamicResource StrokeStrongBrush}"
+              BorderThickness="1"
+              CornerRadius="{Binding ElementName=PART_RootFrame, Path=CornerRadius}"
+              IsHitTestVisible="False" />
+    </Grid>
+  </Border>
+</views:ChromeWindow>

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>SubCraft.Core</RootNamespace>
+    <AssemblyName>SubCraft.Core</AssemblyName>
+  </PropertyGroup>
+</Project>

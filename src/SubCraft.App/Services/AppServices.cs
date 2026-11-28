@@ -1,0 +1,446 @@
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Platform.Storage;
+using Avalonia.Styling;
+using Avalonia.Threading;
+using NAudio;
+using NAudio.CoreAudioApi;
+using NAudio.Wave;
+using SubCraft.Core;
+
+namespace SubCraft.Services;
+
+/// <summary>应用配置（变更即存）。</summary>
+public sealed class AppSettings
+{
+    /// <summary>字幕列表面板宽度，默认 460。</summary>
+    public double CuePanelWidth { get; set; } = 460;
+
+    /// <summary>时间轴画布高度，默认 172。</summary>
+    public double TimelineHeight { get; set; } = 172;
+
+    public bool TimelineCollapsed { get; set; }
+
+    public bool SearchOpen { get; set; }
+
+    public string Theme { get; set; } = "Dark";
+
+    public bool SnapEnabled { get; set; } = true;
+
+    public double PlaybackSpeed { get; set; } = 1;
+}
+
+public interface IAppSettingsStore
+{
+    AppSettings Current { get; }
+
+    void Save();
+}
+
+public sealed class JsonSettingsStore : IAppSettingsStore
+{
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        PropertyNameCaseInsensitive = true
+    };
+
+    private readonly string _path;
+
+    public JsonSettingsStore()
+    {
+        var directory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SubCraft");
+        _path = Path.Combine(directory, "settings.json");
+        Current = Load(directory);
+    }
+
+    public AppSettings Current { get; }
+
+    public void Save()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+            File.WriteAllText(_path, JsonSerializer.Serialize(Current, JsonOptions));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // 配置写盘失败只影响下次启动，允许静默。
+        }
+    }
+
+    private AppSettings Load(string directory)
+    {
+        try
+        {
+            if (File.Exists(_path))
+            {
+                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_path), JsonOptions)
+                       ?? new AppSettings();
+            }
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+        {
+            // 配置损坏时回落默认值，保证可启动。
+        }
+
+        Directory.CreateDirectory(directory);
+        return new AppSettings();
+    }
+}
+
+public interface IThemeService
+{
+    bool IsDark { get; }
+
+    void Toggle();
+
+    void Apply();
+}
+
+public sealed class ThemeService : IThemeService
+{
+    private readonly IAppSettingsStore _settings;
+
+    public ThemeService(IAppSettingsStore settings) => _settings = settings;
+
+    public bool IsDark => !string.Equals(_settings.Current.Theme, "Light", StringComparison.OrdinalIgnoreCase);
+
+    public void Toggle()
+    {
+        _settings.Current.Theme = IsDark ? "Light" : "Dark";
+        _settings.Save();
+        Apply();
+    }
+
+    public void Apply()
+    {
+        if (Application.Current is { } app)
+        {
+            app.RequestedThemeVariant = IsDark ? ThemeVariant.Dark : ThemeVariant.Light;
+        }
+    }
+}
+
+/// <summary>编辑器用的轻量音频播放；不支持的格式返回 false，界面降级为静音预览。</summary>
+public interface IAudioPlayback : IDisposable
+{
+    bool IsLoaded { get; }
+
+    bool IsPlaying { get; }
+
+    TimeSpan Duration { get; }
+
+    TimeSpan Position { get; }
+
+    event EventHandler<TimeSpan>? PositionChanged;
+
+    event EventHandler? PlaybackEnded;
+
+    Task<bool> LoadAsync(string mediaPath, CancellationToken cancellationToken = default);
+
+    void Play();
+
+    void Pause();
+
+    void Seek(TimeSpan position);
+}
+
+public interface IAudioPlaybackFactory
+{
+    bool IsSupported { get; }
+
+    IAudioPlayback Create();
+}
+
+public sealed class AudioPlaybackFactory : IAudioPlaybackFactory
+{
+    public bool IsSupported => OperatingSystem.IsWindows();
+
+    public IAudioPlayback Create() => new AudioPlayback();
+}
+
+internal sealed class AudioPlayback : IAudioPlayback
+{
+    private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(50);
+    private static readonly TimeSpan OutputLatency = TimeSpan.FromMilliseconds(30);
+
+    private readonly DispatcherTimer _timer;
+    private WaveStream? _reader;
+    private WasapiOut? _output;
+    private bool _disposed;
+    private int _expectedStops;
+
+    public AudioPlayback()
+    {
+        _timer = new DispatcherTimer(PollInterval, DispatcherPriority.Background, (_, _) => RaisePositionChanged());
+        _timer.Stop();
+    }
+
+    public bool IsLoaded => _reader is not null;
+
+    public bool IsPlaying => _output?.PlaybackState == PlaybackState.Playing;
+
+    public TimeSpan Duration => _reader?.TotalTime ?? TimeSpan.Zero;
+
+    public TimeSpan Position => _reader is null ? TimeSpan.Zero : Clamp(_reader.CurrentTime - OutputLatency);
+
+    public event EventHandler<TimeSpan>? PositionChanged;
+
+    public event EventHandler? PlaybackEnded;
+
+    public Task<bool> LoadAsync(string mediaPath, CancellationToken cancellationToken = default)
+    {
+        Release();
+
+        if (!OperatingSystem.IsWindows() || string.IsNullOrWhiteSpace(mediaPath))
+        {
+            return Task.FromResult(false);
+        }
+
+        try
+        {
+            var reader = OpenReader(mediaPath);
+            var output = new WasapiOut(AudioClientShareMode.Shared, 60);
+            output.Init(reader);
+            output.PlaybackStopped += OnPlaybackStopped;
+            _reader = reader;
+            _output = output;
+            return Task.FromResult(true);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or NotSupportedException
+                                       or UnauthorizedAccessException or MmException or COMException
+                                       or ArgumentException)
+        {
+            Release();
+            return Task.FromResult(false);
+        }
+    }
+
+    public void Play()
+    {
+        if (_output is null || _disposed)
+        {
+            return;
+        }
+
+        _output.Play();
+        _timer.Start();
+    }
+
+    public void Pause()
+    {
+        _output?.Pause();
+        _timer.Stop();
+        RaisePositionChanged();
+    }
+
+    public void Seek(TimeSpan position)
+    {
+        if (_reader is null || _output is null)
+        {
+            return;
+        }
+
+        var wasPlaying = _output.PlaybackState == PlaybackState.Playing;
+        if (_output.PlaybackState != PlaybackState.Stopped)
+        {
+            _expectedStops++;
+            try
+            {
+                _output.Stop();
+            }
+            catch (Exception ex) when (ex is MmException or COMException or InvalidOperationException
+                                           or ObjectDisposedException)
+            {
+                _expectedStops--;
+            }
+        }
+
+        _reader.CurrentTime = Clamp(position);
+        if (wasPlaying)
+        {
+            _output.Play();
+            _timer.Start();
+        }
+
+        RaisePositionChanged();
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _timer.Stop();
+        Release();
+    }
+
+    private static WaveStream OpenReader(string path)
+    {
+        var extension = Path.GetExtension(path).ToLowerInvariant();
+        if (extension is ".mp4" or ".m4a" or ".mov" or ".aac")
+        {
+            return new MediaFoundationReader(path);
+        }
+
+        try
+        {
+            return new AudioFileReader(path);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException or ArgumentException)
+        {
+            return new MediaFoundationReader(path);
+        }
+    }
+
+    private void OnPlaybackStopped(object? sender, StoppedEventArgs e)
+    {
+        if (_expectedStops > 0)
+        {
+            _expectedStops--;
+            return;
+        }
+
+        _timer.Stop();
+        RaisePositionChanged();
+        if (e.Exception is null)
+        {
+            Dispatcher.UIThread.Post(() => PlaybackEnded?.Invoke(this, EventArgs.Empty));
+        }
+    }
+
+    private void RaisePositionChanged()
+    {
+        var position = Position;
+        Dispatcher.UIThread.Post(() => PositionChanged?.Invoke(this, position));
+    }
+
+    private static TimeSpan Clamp(TimeSpan value) => value < TimeSpan.Zero ? TimeSpan.Zero : value;
+
+    private void Release()
+    {
+        if (_output is not null)
+        {
+            _output.PlaybackStopped -= OnPlaybackStopped;
+            try
+            {
+                _output.Stop();
+            }
+            catch (Exception ex) when (ex is MmException or COMException or InvalidOperationException
+                                           or ObjectDisposedException)
+            {
+                // 设备已被移除时停止失败，直接释放。
+            }
+
+            _output.Dispose();
+            _output = null;
+        }
+
+        _reader?.Dispose();
+        _reader = null;
+    }
+}
+
+public interface IFileDialogService
+{
+    Task<string?> PickSubtitleAsync();
+
+    Task<string?> PickMediaAsync();
+
+    Task<string?> PickSaveSubtitleAsync(string suggestedName, SubtitleFormat format);
+}
+
+public sealed class FileDialogService : IFileDialogService
+{
+    private static Window? Owner
+        => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+
+    public async Task<string?> PickSubtitleAsync()
+    {
+        if (Owner is not { } owner)
+        {
+            return null;
+        }
+
+        var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "打开字幕",
+            AllowMultiple = false,
+            FileTypeFilter =
+            [
+                new FilePickerFileType("字幕文件")
+                {
+                    Patterns = ["*.srt", "*.vtt", "*.ass", "*.ssa", "*.txt"]
+                }
+            ]
+        });
+
+        return files.Count > 0 ? files[0].TryGetLocalPath() : null;
+    }
+
+    public async Task<string?> PickMediaAsync()
+    {
+        if (Owner is not { } owner)
+        {
+            return null;
+        }
+
+        var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "载入媒体",
+            AllowMultiple = false,
+            FileTypeFilter =
+            [
+                new FilePickerFileType("音视频")
+                {
+                    Patterns =
+                    [
+                        "*.mp4", "*.mkv", "*.mov", "*.avi", "*.webm", "*.mp3", "*.wav",
+                        "*.m4a", "*.aac", "*.flac", "*.ogg"
+                    ]
+                }
+            ]
+        });
+
+        return files.Count > 0 ? files[0].TryGetLocalPath() : null;
+    }
+
+    public async Task<string?> PickSaveSubtitleAsync(string suggestedName, SubtitleFormat format)
+    {
+        if (Owner is not { } owner)
+        {
+            return null;
+        }
+
+        var extension = SubtitleFormats.Extension(format);
+        var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "保存字幕",
+            SuggestedFileName = suggestedName + extension,
+            DefaultExtension = extension.TrimStart('.'),
+            ShowOverwritePrompt = true,
+            FileTypeChoices =
+            [
+                new FilePickerFileType(format switch
+                {
+                    SubtitleFormat.Ass => "ASS 字幕",
+                    SubtitleFormat.Vtt => "WebVTT 字幕",
+                    _ => "SRT 字幕"
+                })
+                {
+                    Patterns = ["*" + extension]
+                }
+            ]
+        });
+
+        return file?.TryGetLocalPath();
+    }
+}
