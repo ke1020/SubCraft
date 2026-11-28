@@ -93,11 +93,66 @@
                 </Button>
               </StackPanel>
             </Border>
-            <Button Classes="tool icon-only" Command="{Binding ToggleThemeCommand}" ToolTip.Tip="切换主题">
-              <Panel>
-                <ic:SymbolIcon Symbol="WeatherMoon" Classes="icon" IsVisible="{Binding IsDarkTheme}" />
-                <ic:SymbolIcon Symbol="WeatherSunny" Classes="icon" IsVisible="{Binding !IsDarkTheme}" />
-              </Panel>
+            <Button Classes="tool icon-only" ToolTip.Tip="设置" AutomationProperties.Name="OpenSettings">
+              <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedRight">
+                  <Border x:DataType="vm:SubtitleEditorViewModel"
+                          Width="296" Padding="14"
+                          Background="{DynamicResource BgPanelBrush}"
+                          BorderBrush="{DynamicResource StrokeBrush}"
+                          BorderThickness="1"
+                          CornerRadius="{StaticResource RadiusPanel}">
+                    <StackPanel Spacing="12">
+                      <TextBlock Text="设置" FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold"
+                                 Foreground="{DynamicResource TextPrimaryBrush}" />
+
+                      <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                        <TextBlock Text="深色主题" FontSize="{StaticResource FontSizeCaption}"
+                                   Foreground="{DynamicResource TextDimBrush}" VerticalAlignment="Center" />
+                        <ToggleSwitch Grid.Column="1" OnContent="" OffContent=""
+                                      AutomationProperties.Name="DarkThemeToggle"
+                                      IsChecked="{Binding IsDarkTheme, Mode=TwoWay}" />
+                      </Grid>
+
+                      <Border Height="1" Background="{DynamicResource StrokeBrush}" />
+
+                      <StackPanel Spacing="8" IsVisible="{Binding !IsResetConfirmPending}">
+                        <Button Classes="tool" HorizontalAlignment="Left"
+                                AutomationProperties.Name="ResetRequest"
+                                Command="{Binding RequestResetSettingsCommand}">
+                          <StackPanel Orientation="Horizontal" Spacing="6">
+                            <ic:SymbolIcon Symbol="ArrowReset" Classes="icon" />
+                            <TextBlock Text="恢复默认设置" />
+                          </StackPanel>
+                        </Button>
+                        <TextBlock Text="{Binding SettingsStatus}"
+                                   FontSize="{StaticResource FontSizeCaption}"
+                                   Foreground="{DynamicResource AccentBrush}" TextWrapping="Wrap" />
+                      </StackPanel>
+
+                      <StackPanel Spacing="8" IsVisible="{Binding IsResetConfirmPending}">
+                        <TextBlock Text="将清空所有界面记忆：面板宽度、时间轴、主题、吸附、倍速、窗口尺寸与位置。此操作不可撤销。"
+                                   FontSize="{StaticResource FontSizeCaption}"
+                                   Foreground="{DynamicResource AmberBrush}" TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <Button Classes="tool" AutomationProperties.Name="ResetCancel"
+                                  Command="{Binding CancelResetSettingsCommand}">
+                            <TextBlock Text="取消" />
+                          </Button>
+                          <Button Classes="tool primary" AutomationProperties.Name="ResetConfirm"
+                                  Command="{Binding ResetSettingsCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                              <ic:SymbolIcon Symbol="ArrowReset" Classes="icon" />
+                              <TextBlock Text="恢复默认" />
+                            </StackPanel>
+                          </Button>
+                        </StackPanel>
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
+                </Flyout>
+              </Button.Flyout>
+              <ic:SymbolIcon Symbol="Settings" Classes="icon" />
             </Button>
           </StackPanel>
 

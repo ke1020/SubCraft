@@ -166,6 +166,63 @@
           </ControlTemplate>
         </Setter>
       </ControlTheme>
+
+      <!-- ===== 开关：隐式 ControlTheme 覆盖 Fluent 模板（原型参考 Glyphix Controls.axaml 的 .switch） =====
+           轨道 36×20 + 1px 描边、滑块 14×14；开启态轨道转 accent、滑块右移并带过渡。
+           Focusable=False：与全局按钮一致，避免空格键被开关吞掉导致播放快捷键失效。 -->
+      <ControlTheme x:Key="{x:Type ToggleSwitch}" TargetType="ToggleSwitch">
+        <Setter Property="Foreground" Value="{DynamicResource TextDimBrush}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <StackPanel Orientation="Horizontal" Spacing="10" Background="Transparent">
+              <Border x:Name="Track" Width="36" Height="20" CornerRadius="999"
+                      Background="{DynamicResource BgPanel3Brush}"
+                      BorderBrush="{DynamicResource StrokeStrongBrush}" BorderThickness="1"
+                      VerticalAlignment="Center">
+                <Border.Transitions>
+                  <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.18" />
+                    <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
+                  </Transitions>
+                </Border.Transitions>
+                <Border x:Name="Knob" Width="14" Height="14" CornerRadius="999"
+                        Background="{DynamicResource TextMutedBrush}"
+                        HorizontalAlignment="Left" Margin="2,0,0,0">
+                  <Border.Transitions>
+                    <Transitions>
+                      <ThicknessTransition Property="Margin" Duration="0:0:0.18" />
+                      <BrushTransition Property="Background" Duration="0:0:0.18" />
+                    </Transitions>
+                  </Border.Transitions>
+                </Border>
+              </Border>
+              <!-- 无文字时不参与布局，避免 Spacing 在轨道右侧留出空档 -->
+              <ContentPresenter x:Name="PART_ContentPresenter"
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}"
+                                IsVisible="{Binding Content, RelativeSource={RelativeSource TemplatedParent},
+                                                    Converter={x:Static ObjectConverters.IsNotNull}}"
+                                VerticalAlignment="Center" />
+              <Panel x:Name="PART_MovingKnobs" Width="0" Height="0" IsVisible="False" IsHitTestVisible="False" />
+            </StackPanel>
+          </ControlTemplate>
+        </Setter>
+        <Style Selector="^:checked /template/ Border#Track">
+          <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+          <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="^:checked /template/ Border#Knob">
+          <Setter Property="Margin" Value="18,0,2,0" />
+          <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="^:pointerover /template/ Border#Track">
+          <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+      </ControlTheme>
     </ResourceDictionary>
   </Application.Resources>
 
@@ -174,6 +231,12 @@
 
     <Style Selector="Button">
       <Setter Property="Focusable" Value="False" />
+    </Style>
+
+    <Style Selector="FlyoutPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="BorderThickness" Value="0" />
     </Style>
 
     <Style Selector="Window">

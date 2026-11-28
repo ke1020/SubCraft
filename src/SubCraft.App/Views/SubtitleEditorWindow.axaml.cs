@@ -16,6 +16,8 @@ public partial class SubtitleEditorWindow : ChromeWindow
 {
     private readonly DispatcherTimer _playTimer;
     private SubtitleEditorViewModel? _viewModel;
+
+    public IAppSettingsStore? SettingsStore { get; set; }
     private DateTime _lastTick;
     private bool _draggingCueSplitter;
     private bool _draggingTimelineSplitter;
@@ -60,6 +62,11 @@ public partial class SubtitleEditorWindow : ChromeWindow
 
     protected override void OnClosed(EventArgs e)
     {
+        if (SettingsStore is { } settings)
+        {
+            settings.Changed -= OnSettingsStoreChanged;
+        }
+
         _playTimer.Stop();
         if (_viewModel is not null)
         {
@@ -69,6 +76,69 @@ public partial class SubtitleEditorWindow : ChromeWindow
         }
 
         base.OnClosed(e);
+    }
+
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        if (SettingsStore is { } settings)
+        {
+            ApplyWindowBounds(settings.Current);
+            settings.Changed += OnSettingsStoreChanged;
+        }
+    }
+
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        SaveWindowBounds();
+        base.OnClosing(e);
+    }
+
+    private void OnSettingsStoreChanged(object? sender, AppSettings settings)
+        => ApplyWindowBounds(settings);
+
+    private void ApplyWindowBounds(AppSettings settings)
+    {
+        if (settings.WindowMaximized)
+        {
+            WindowState = WindowState.Maximized;
+            return;
+        }
+
+        WindowState = WindowState.Normal;
+        Width = Math.Max(MinWidth, settings.WindowWidth);
+        Height = Math.Max(MinHeight, settings.WindowHeight);
+
+        if (settings.WindowX is not { } x || settings.WindowY is not { } y)
+        {
+            return;
+        }
+
+        var point = new PixelPoint((int)x, (int)y);
+        if (Screens?.ScreenFromPoint(point) is not null)
+        {
+            Position = point;
+        }
+    }
+
+    private void SaveWindowBounds()
+    {
+        if (SettingsStore is not { } settings)
+        {
+            return;
+        }
+
+        var current = settings.Current;
+        current.WindowMaximized = WindowState == WindowState.Maximized;
+        if (WindowState == WindowState.Normal)
+        {
+            current.WindowWidth = Width;
+            current.WindowHeight = Height;
+            current.WindowX = Position.X;
+            current.WindowY = Position.Y;
+        }
+
+        settings.Save();
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)

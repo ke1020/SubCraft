@@ -184,6 +184,7 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
     private bool _scrubbing;
     private bool _suppressAudioPosition;
     private bool _resumeAfterScrub;
+    private bool _suppressSettingsWrites;
     private EditorSnapshot? _pendingTextSnapshot;
 
     public SubtitleEditorViewModel(
@@ -196,19 +197,25 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         _settings = settings;
         _theme = theme;
 
-        CuePanelWidth = Math.Clamp(settings.Current.CuePanelWidth, MinCuePanelWidth, MaxCuePanelWidth);
-        TimelineHeight = Math.Clamp(settings.Current.TimelineHeight, MinTimelineHeight, MaxTimelineHeight);
-        IsTimelineCollapsed = settings.Current.TimelineCollapsed;
-        IsSearchOpen = settings.Current.SearchOpen;
-        SnapEnabled = settings.Current.SnapEnabled;
-        PlaybackSpeed = settings.Current.PlaybackSpeed;
-
         Speeds =
         [
             new SpeedOption(0.5, "0.5×"), new SpeedOption(0.75, "0.75×"), new SpeedOption(1, "1×"),
             new SpeedOption(1.25, "1.25×"), new SpeedOption(1.5, "1.5×"), new SpeedOption(2, "2×")
         ];
-        SelectedSpeed = Speeds.FirstOrDefault(option => Math.Abs(option.Rate - PlaybackSpeed) < 0.001) ?? Speeds[2];
+
+        _selectedSpeed = Speeds[2];
+
+        _suppressSettingsWrites = true;
+        try
+        {
+            ApplyFromSettings(settings.Current);
+        }
+        finally
+        {
+            _suppressSettingsWrites = false;
+        }
+
+        settings.Changed += OnSettingsChanged;
 
         if (audioFactory.IsSupported)
         {
@@ -221,6 +228,36 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         UpdateDuration();
         TimelineViewSpan = Duration;
         RefreshVisibleCues();
+    }
+
+    /// <summary>把设置实例回填到所有绑定字段；调用方负责置 _suppressSettingsWrites。</summary>
+    private void ApplyFromSettings(AppSettings settings)
+    {
+        CuePanelWidth = Math.Clamp(settings.CuePanelWidth, MinCuePanelWidth, MaxCuePanelWidth);
+        TimelineHeight = Math.Clamp(settings.TimelineHeight, MinTimelineHeight, MaxTimelineHeight);
+        IsTimelineCollapsed = settings.TimelineCollapsed;
+        IsSearchOpen = settings.SearchOpen;
+        SnapEnabled = settings.SnapEnabled;
+        PlaybackSpeed = settings.PlaybackSpeed;
+        SelectedSpeed = Speeds.FirstOrDefault(option => Math.Abs(option.Rate - PlaybackSpeed) < 0.001) ?? Speeds[2];
+    }
+
+    private void OnSettingsChanged(object? sender, AppSettings settings)
+    {
+        _suppressSettingsWrites = true;
+        try
+        {
+            ApplyFromSettings(settings);
+        }
+        finally
+        {
+            _suppressSettingsWrites = false;
+        }
+
+        UpdateLayoutMetrics();
+        _theme.Apply();
+        OnPropertyChanged(nameof(IsDarkTheme));
+        SettingsStatus = "已恢复默认设置";
     }
 
     public ObservableCollection<SubtitleCueItemViewModel> Cues { get; } = [];
@@ -322,6 +359,12 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private IReadOnlyList<TimelineCueSnapshot> _timelineCues = [];
 
+    [ObservableProperty]
+    private bool _isResetConfirmPending;
+
+    [ObservableProperty]
+    private string _settingsStatus = string.Empty;
+
     public string WindowTitle => $"{FileName}{(IsDirty ? " *" : string.Empty)} - SubCraft";
 
     public string PositionText => $"{SubtitleTime.Format(Position)} / {SubtitleTime.Format(Duration)}";
@@ -388,7 +431,20 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
 
     public string SearchToggleTip => IsSearchOpen ? "隐藏搜索 (Ctrl+F)" : "搜索字幕 (Ctrl+F)";
 
-    public bool IsDarkTheme => _theme.IsDark;
+    public bool IsDarkTheme
+    {
+        get => _theme.IsDark;
+        set
+        {
+            if (value == _theme.IsDark)
+            {
+                return;
+            }
+
+            _theme.Toggle();
+            OnPropertyChanged();
+        }
+    }
 
     public bool CanUndo => _undoStack.Count > 0;
 
@@ -521,6 +577,19 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
     }
 
     [RelayCommand]
+    private void RequestResetSettings() => IsResetConfirmPending = true;
+
+    [RelayCommand]
+    private void CancelResetSettings() => IsResetConfirmPending = false;
+
+    [RelayCommand]
+    private void ResetSettings()
+    {
+        IsResetConfirmPending = false;
+        _settings.Reset();
+    }
+
+    [RelayCommand]
     private void ZoomIn() => SetZoom(TimelineViewSpan / 1.6);
 
     [RelayCommand]
@@ -647,6 +716,7 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         if (cue is not null && Cues.Contains(cue))
         {
             SetSelectedCue(cue);
+            Seek(cue.StartSeconds);
         }
     }
 
@@ -784,6 +854,7 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
 
     public void Dispose()
     {
+        _settings.Changed -= OnSettingsChanged;
         if (_audio is not null)
         {
             _audio.PositionChanged -= OnAudioPositionChanged;
@@ -799,12 +870,22 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
 
     partial void OnPlaybackSpeedChanged(double value)
     {
+        if (_suppressSettingsWrites)
+        {
+            return;
+        }
+
         _settings.Current.PlaybackSpeed = value;
         _settings.Save();
     }
 
     partial void OnSnapEnabledChanged(bool value)
     {
+        if (_suppressSettingsWrites)
+        {
+            return;
+        }
+
         _settings.Current.SnapEnabled = value;
         _settings.Save();
     }
@@ -812,8 +893,12 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
     partial void OnIsSearchOpenChanged(bool value)
     {
         SearchPanelHeight = value ? SearchPanelOpenHeight : 0;
-        _settings.Current.SearchOpen = value;
-        _settings.Save();
+        if (!_suppressSettingsWrites)
+        {
+            _settings.Current.SearchOpen = value;
+            _settings.Save();
+        }
+
         if (!value && !string.IsNullOrEmpty(SearchQuery))
         {
             SearchQuery = string.Empty;
@@ -836,6 +921,11 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
 
     partial void OnCuePanelWidthChanged(double value)
     {
+        if (_suppressSettingsWrites)
+        {
+            return;
+        }
+
         _settings.Current.CuePanelWidth = value;
         _settings.Save();
     }
@@ -843,6 +933,11 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
     partial void OnTimelineHeightChanged(double value)
     {
         UpdateLayoutMetrics();
+        if (_suppressSettingsWrites)
+        {
+            return;
+        }
+
         _settings.Current.TimelineHeight = value;
         _settings.Save();
     }

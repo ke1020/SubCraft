@@ -31,6 +31,7 @@ public partial class App : Application
 
             var viewModel = _services.GetRequiredService<SubtitleEditorViewModel>();
             var window = _services.GetRequiredService<SubtitleEditorWindow>();
+            window.SettingsStore = _services.GetRequiredService<IAppSettingsStore>();
             window.DataContext = viewModel;
             desktop.MainWindow = window;
             desktop.Exit += (_, _) => _services?.Dispose();

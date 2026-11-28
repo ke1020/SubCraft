@@ -13,7 +13,7 @@ using SubCraft.Core;
 
 namespace SubCraft.Services;
 
-/// <summary>应用配置（变更即存）。</summary>
+/// <summary>应用配置（变更即存，默认值只在此定义一次）。</summary>
 public sealed class AppSettings
 {
     /// <summary>字幕列表面板宽度，默认 460。</summary>
@@ -22,22 +22,49 @@ public sealed class AppSettings
     /// <summary>时间轴画布高度，默认 172。</summary>
     public double TimelineHeight { get; set; } = 172;
 
+    /// <summary>时间轴是否折叠。</summary>
     public bool TimelineCollapsed { get; set; }
 
+    /// <summary>搜索框是否展开。</summary>
     public bool SearchOpen { get; set; }
 
+    /// <summary>主题：Dark / Light，默认 Dark。</summary>
     public string Theme { get; set; } = "Dark";
 
+    /// <summary>时间轴拖拽吸附是否开启，默认开启。</summary>
     public bool SnapEnabled { get; set; } = true;
 
+    /// <summary>播放倍速，默认 1。</summary>
     public double PlaybackSpeed { get; set; } = 1;
+
+    /// <summary>窗口宽度（逻辑像素），默认 1180（与 XAML 初值一致）。</summary>
+    public double WindowWidth { get; set; } = 1180;
+
+    /// <summary>窗口高度（逻辑像素），默认 720（与 XAML 初值一致）。</summary>
+    public double WindowHeight { get; set; } = 720;
+
+    /// <summary>窗口左上角 X（屏幕像素）；null 表示未设置，使用默认居中。</summary>
+    public double? WindowX { get; set; }
+
+    /// <summary>窗口左上角 Y（屏幕像素）；null 表示未设置，使用默认居中。</summary>
+    public double? WindowY { get; set; }
+
+    /// <summary>关闭时是否处于最大化。</summary>
+    public bool WindowMaximized { get; set; }
 }
 
 public interface IAppSettingsStore
 {
+    /// <summary>当前配置实例（Reset 后会替换为新实例，订阅方须每次读取本属性）。</summary>
     AppSettings Current { get; }
 
+    /// <summary>配置被整体重置后触发；变更即存时不触发。</summary>
+    event EventHandler<AppSettings>? Changed;
+
     void Save();
+
+    /// <summary>全部字段恢复出厂默认（换新实例）并立即落盘，随后通知订阅方。</summary>
+    void Reset();
 }
 
 public sealed class JsonSettingsStore : IAppSettingsStore
@@ -58,7 +85,9 @@ public sealed class JsonSettingsStore : IAppSettingsStore
         Current = Load(directory);
     }
 
-    public AppSettings Current { get; }
+    public AppSettings Current { get; private set; }
+
+    public event EventHandler<AppSettings>? Changed;
 
     public void Save()
     {
@@ -67,10 +96,18 @@ public sealed class JsonSettingsStore : IAppSettingsStore
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
             File.WriteAllText(_path, JsonSerializer.Serialize(Current, JsonOptions));
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or JsonException)
         {
             // 配置写盘失败只影响下次启动，允许静默。
         }
+    }
+
+    public void Reset()
+    {
+        // 换实例而不是逐字段清空：默认值只写在 AppSettings 一处，新增字段不会漏。
+        Current = new AppSettings();
+        Save();
+        Changed?.Invoke(this, Current);
     }
 
     private AppSettings Load(string directory)
