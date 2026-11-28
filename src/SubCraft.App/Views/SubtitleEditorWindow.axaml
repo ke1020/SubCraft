@@ -108,7 +108,7 @@
             </Button>
             <Button x:Name="PART_Maximize" Classes="win" ToolTip.Tip="最大化">
               <Panel>
-                <ic:SymbolIcon x:Name="PART_MaxIcon" Symbol="Maximize" Classes="icon" />
+                <ic:SymbolIcon x:Name="PART_MaxIcon" Symbol="FullScreenMaximize" Classes="icon" />
                 <ic:SymbolIcon x:Name="PART_RestoreIcon" Symbol="FullScreenMinimize" Classes="icon" IsVisible="False" />
               </Panel>
             </Button>
@@ -197,7 +197,7 @@
                         ToolTip.Tip="展开 / 收起时间轴 (Alt+T)">
                   <Panel>
                     <ic:SymbolIcon Symbol="ArrowDownload" Classes="icon" IsVisible="{Binding !IsTimelineCollapsed}" />
-                    <ic:SymbolIcon Symbol="ArrowUp" Classes="icon" IsVisible="{Binding IsTimelineCollapsed}" />
+                    <ic:SymbolIcon Symbol="ArrowUpload" Classes="icon" IsVisible="{Binding IsTimelineCollapsed}" />
                   </Panel>
                 </Button>
               </Grid>

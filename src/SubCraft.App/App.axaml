@@ -172,6 +172,10 @@
   <Application.Styles>
     <FluentTheme />
 
+    <Style Selector="Button">
+      <Setter Property="Focusable" Value="False" />
+    </Style>
+
     <Style Selector="Window">
       <Setter Property="FontFamily" Value="{StaticResource FontFamilyDefault}" />
       <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
