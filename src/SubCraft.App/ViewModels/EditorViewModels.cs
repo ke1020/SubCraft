@@ -356,7 +356,44 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         }
     }
 
-    partial void OnSelectedAssFontChanged(string value) => SaveAssStyle(style => style.FontName = value);
+    partial void OnSelectedAssFontChanged(string value)
+    {
+        AssFontQuery = value;
+        SaveAssStyle(style => style.FontName = value);
+    }
+
+    /// <summary>字体搜索框中的输入（仅用于过滤，不直接作为字体名）。</summary>
+    [ObservableProperty]
+    private string _assFontQuery = string.Empty;
+
+    /// <summary>按输入过滤后的字体候选（字体搜索框的下拉列表）。</summary>
+    public ObservableCollection<string> AssFontMatches { get; } = [];
+
+    partial void OnAssFontQueryChanged(string value) => RefreshAssFontMatches();
+
+    /// <summary>按当前输入刷新候选字体；空输入时列出全部字体。</summary>
+    public void RefreshAssFontMatches()
+    {
+        AssFontMatches.Clear();
+        var query = AssFontQuery?.Trim() ?? string.Empty;
+        foreach (var font in AssFonts)
+        {
+            if (query.Length == 0 || font.Contains(query, StringComparison.OrdinalIgnoreCase))
+            {
+                AssFontMatches.Add(font);
+            }
+        }
+    }
+
+    /// <summary>列出全部字体（下拉按钮点开时用，忽略当前输入）。</summary>
+    public void ShowAllAssFonts()
+    {
+        AssFontMatches.Clear();
+        foreach (var font in AssFonts)
+        {
+            AssFontMatches.Add(font);
+        }
+    }
 
     partial void OnAssFontSizeChanged(int value) => SaveAssStyle(style => style.FontSize = value);
 
@@ -436,6 +473,7 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         try
         {
             SelectedAssFont = ResolveAssFont(ass.FontName);
+            AssFontQuery = SelectedAssFont;
             AssFontSize = ass.FontSize;
             AssBold = ass.Bold;
             SelectedAssScheme = AssSchemeOptions.FirstOrDefault(option => option.Scheme.Id == ass.ColorSchemeId)

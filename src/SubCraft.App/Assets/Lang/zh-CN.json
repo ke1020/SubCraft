@@ -80,6 +80,8 @@
   "Ass.Section": "ASS 字幕样式",
   "Ass.Reset": "恢复默认",
   "Ass.Font": "字体",
+  "Ass.FontSearchTip": "点击展开字体列表，输入名称可搜索；选中后应用到预览与导出",
+  "Ass.FontListTip": "展开全部字体",
   "Ass.FontSize": "字号",
   "Ass.Scheme": "配色",
   "Ass.OutlineWidth": "描边宽度",

@@ -84,11 +84,30 @@
                 <Border Classes="seg-divider" Background="#33FFFFFF" />
                 <Button Classes="seg icon-only primary" ToolTip.Tip="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=Toolbar.SaveAsTip}">
                   <Button.Flyout>
-                    <MenuFlyout>
-                      <MenuItem Header="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=SaveAs.Srt}" Click="OnSaveAsSrtClick" />
-                      <MenuItem Header="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=SaveAs.Vtt}" Click="OnSaveAsVttClick" />
-                      <MenuItem Header="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=SaveAs.Ass}" Click="OnSaveAsAssClick" />
-                    </MenuFlyout>
+                    <Flyout Placement="BottomEdgeAlignedRight">
+                      <Border Classes="menu-surface" x:DataType="vm:SubtitleEditorViewModel">
+                        <StackPanel Spacing="2">
+                          <Button Classes="menu-item" Click="OnSaveAsSrtClick">
+                            <Grid ColumnDefinitions="*,Auto">
+                              <TextBlock Text="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=SaveAs.Srt}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="1" Classes="menu-hint" Text=".srt" VerticalAlignment="Center" />
+                            </Grid>
+                          </Button>
+                          <Button Classes="menu-item" Click="OnSaveAsVttClick">
+                            <Grid ColumnDefinitions="*,Auto">
+                              <TextBlock Text="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=SaveAs.Vtt}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="1" Classes="menu-hint" Text=".vtt" VerticalAlignment="Center" />
+                            </Grid>
+                          </Button>
+                          <Button Classes="menu-item" Click="OnSaveAsAssClick">
+                            <Grid ColumnDefinitions="*,Auto">
+                              <TextBlock Text="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=SaveAs.Ass}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="1" Classes="menu-hint" Text=".ass" VerticalAlignment="Center" />
+                            </Grid>
+                          </Button>
+                        </StackPanel>
+                      </Border>
+                    </Flyout>
                   </Button.Flyout>
                   <c:Icon Symbol="ChevronDown" Classes="icon" />
                 </Button>
@@ -191,16 +210,49 @@
                         <Grid ColumnDefinitions="58,*" VerticalAlignment="Center">
                           <TextBlock Text="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=Ass.Font}"
                                      FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource TextDimBrush}" VerticalAlignment="Center" />
-                          <ComboBox Grid.Column="1" Classes="field"
-                                    ItemsSource="{Binding AssFonts}" SelectedItem="{Binding SelectedAssFont}"
-                                    MaxDropDownHeight="320" IsTextSearchEnabled="True"
-                                    AutomationProperties.Name="AssFont">
-                            <ComboBox.ItemTemplate>
-                              <DataTemplate>
-                                <TextBlock Text="{Binding}" FontFamily="{Binding}" />
-                              </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                          </ComboBox>
+                          <Grid Grid.Column="1">
+                            <Border x:Name="AssFontField" Classes="field"
+                                    ToolTip.Tip="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=Ass.FontSearchTip}">
+                              <Grid ColumnDefinitions="*,Auto">
+                                <TextBox x:Name="AssFontQueryBox" Classes="font-query"
+                                         Text="{Binding AssFontQuery, Mode=TwoWay}"
+                                         TextChanged="OnAssFontQueryTextChanged"
+                                         KeyDown="OnAssFontQueryKeyDown"
+                                         AutomationProperties.Name="AssFont" />
+                                <Button x:Name="AssFontDropDownButton" Grid.Column="1" Classes="field-drop"
+                                        Click="OnAssFontDropDownClick"
+                                        ToolTip.Tip="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=Ass.FontListTip}"
+                                        AutomationProperties.Name="AssFontListButton">
+                                  <c:Icon Symbol="ChevronDown" Classes="icon-sm" />
+                                </Button>
+                              </Grid>
+                            </Border>
+                            <Popup x:Name="AssFontPopup"
+                                   PlacementTarget="{Binding #AssFontField}"
+                                   Placement="Bottom"
+                                   VerticalOffset="2"
+                                   IsLightDismissEnabled="True"
+                                   MinWidth="{Binding #AssFontField.Bounds.Width}"
+                                   Closed="OnAssFontPopupClosed">
+                              <Border Classes="font-dropdown">
+                                <ListBox x:Name="AssFontList" Classes="font-list"
+                                         ItemsSource="{Binding AssFontMatches}"
+                                         MaxHeight="260">
+                                  <ListBox.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                      <!-- 候选只有两百来项，不虚拟化，滚动到当前字体才准 -->
+                                      <StackPanel />
+                                    </ItemsPanelTemplate>
+                                  </ListBox.ItemsPanel>
+                                  <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                      <TextBlock Text="{Binding}" FontFamily="{Binding}" />
+                                    </DataTemplate>
+                                  </ListBox.ItemTemplate>
+                                </ListBox>
+                              </Border>
+                            </Popup>
+                          </Grid>
                         </Grid>
 
                         <Grid ColumnDefinitions="58,*,34" VerticalAlignment="Center">
@@ -278,7 +330,7 @@
                         <Grid ColumnDefinitions="58,*" VerticalAlignment="Center">
                           <TextBlock Text="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=Ass.Bold}"
                                      FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource TextDimBrush}" VerticalAlignment="Center" />
-                          <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" HorizontalAlignment="Left"
+                          <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" HorizontalAlignment="Right"
                                         IsChecked="{Binding AssBold, Mode=TwoWay}" AutomationProperties.Name="AssBold" />
                         </Grid>
                       </StackPanel>

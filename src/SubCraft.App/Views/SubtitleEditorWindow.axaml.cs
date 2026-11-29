@@ -9,6 +9,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using SubCraft.Services;
 using SubCraft.ViewModels;
 using SubCraft.Views;
@@ -24,6 +25,7 @@ public partial class SubtitleEditorWindow : ChromeWindow
     private DateTime _lastTick;
     private bool _draggingCueSplitter;
     private bool _draggingTimelineSplitter;
+    private bool _suppressFontQuerySync;
     private Point _splitterOrigin;
 
     public SubtitleEditorWindow()
@@ -45,6 +47,9 @@ public partial class SubtitleEditorWindow : ChromeWindow
         Timeline.RedoRequested += (_, _) => RunHistory(undo: false);
         Timeline.ScrubStarted += (_, _) => _viewModel?.BeginScrub();
         Timeline.ScrubCompleted += (_, _) => _viewModel?.EndScrub();
+
+        // ListBox 自己会把 PointerPressed 标记为已处理，这里必须带上 handledEventsToo 才收得到
+        AssFontList.AddHandler(PointerPressedEvent, OnAssFontListPointerPressed, RoutingStrategies.Bubble, handledEventsToo: true);
     }
 
     protected override void OnDataContextChanged(EventArgs e)
@@ -284,6 +289,154 @@ public partial class SubtitleEditorWindow : ChromeWindow
         if (command?.CanExecute(null) == true)
         {
             command.Execute(null);
+        }
+    }
+
+    /// <summary>字体搜索框输入变化：刷新候选并展开下拉（有候选时才展开）。</summary>
+    private void OnAssFontQueryTextChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (_suppressFontQuerySync || _viewModel is not { } viewModel || AssFontPopup is null)
+        {
+            return;
+        }
+
+        viewModel.RefreshAssFontMatches();
+        AssFontPopup.IsOpen = viewModel.AssFontMatches.Count > 0 && AssFontQueryBox.IsFocused;
+    }
+
+    /// <summary>右侧下拉按钮：展开全部字体并高亮当前字体；再次点击收起。</summary>
+    private void OnAssFontDropDownClick(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel is not { } viewModel)
+        {
+            return;
+        }
+
+        if (AssFontPopup.IsOpen)
+        {
+            AssFontPopup.IsOpen = false;
+            return;
+        }
+
+        viewModel.ShowAllAssFonts();
+        if (viewModel.AssFontMatches.Count == 0)
+        {
+            return;
+        }
+
+        AssFontPopup.IsOpen = true;
+        AssFontQueryBox.Focus();
+        AssFontQueryBox.SelectAll();
+
+        // 高亮并滚动到当前字体，方便在长列表里找到现在用的那一项
+        AssFontList.SelectedItem = viewModel.SelectedAssFont;
+        var index = viewModel.AssFontMatches.IndexOf(viewModel.SelectedAssFont);
+        AssFontList.SelectedIndex = index;
+        if (index >= 0)
+        {
+            AssFontList.ScrollIntoView(index);
+        }
+    }
+
+    /// <summary>下拉项的按下即完成选择：文本恢复成选中的字体名并收起下拉。</summary>
+    private void OnAssFontListPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.Source is not Visual source)
+        {
+            return;
+        }
+
+        if (source.FindAncestorOfType<ListBoxItem>(includeSelf: false)?.DataContext is string font)
+        {
+            ApplyAssFont(font);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>输入框里的键盘操作：上下选候选、回车确认、Esc 还原。</summary>
+    private void OnAssFontQueryKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (_viewModel is not { } viewModel)
+        {
+            return;
+        }
+
+        switch (e.Key)
+        {
+            case Key.Down when AssFontPopup.IsOpen:
+                AssFontList.SelectedIndex = Math.Min(AssFontList.SelectedIndex + 1, viewModel.AssFontMatches.Count - 1);
+                AssFontList.ScrollIntoView(AssFontList.SelectedIndex);
+                e.Handled = true;
+                break;
+            case Key.Up when AssFontPopup.IsOpen:
+                AssFontList.SelectedIndex = Math.Max(AssFontList.SelectedIndex - 1, 0);
+                AssFontList.ScrollIntoView(AssFontList.SelectedIndex);
+                e.Handled = true;
+                break;
+            case Key.Enter:
+                if (AssFontList.SelectedItem is string picked)
+                {
+                    ApplyAssFont(picked);
+                }
+                else
+                {
+                    RestoreAssFontQuery();
+                    AssFontPopup.IsOpen = false;
+                }
+
+                e.Handled = true;
+                break;
+            case Key.Escape:
+                RestoreAssFontQuery();
+                AssFontPopup.IsOpen = false;
+                e.Handled = true;
+                break;
+        }
+    }
+
+    /// <summary>下拉收起（未选中就直接关闭）时，把文本还原成当前生效的字体名。</summary>
+    private void OnAssFontPopupClosed(object? sender, EventArgs e)
+    {
+        RestoreAssFontQuery();
+    }
+
+    /// <summary>把字体名字写进样式；输入过程中的半截名字不会落到设置里。</summary>
+    private void ApplyAssFont(string font)
+    {
+        if (_viewModel is not { } viewModel)
+        {
+            return;
+        }
+
+        _suppressFontQuerySync = true;
+        try
+        {
+            viewModel.SelectedAssFont = font;
+            viewModel.RefreshAssFontMatches();
+        }
+        finally
+        {
+            _suppressFontQuerySync = false;
+        }
+
+        AssFontPopup.IsOpen = false;
+    }
+
+    private void RestoreAssFontQuery()
+    {
+        if (_viewModel is not { } viewModel)
+        {
+            return;
+        }
+
+        _suppressFontQuerySync = true;
+        try
+        {
+            viewModel.AssFontQuery = viewModel.SelectedAssFont;
+        }
+        finally
+        {
+            _suppressFontQuerySync = false;
         }
     }
 

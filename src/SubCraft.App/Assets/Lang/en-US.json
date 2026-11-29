@@ -80,6 +80,8 @@
   "Ass.Section": "ASS subtitle style",
   "Ass.Reset": "Restore defaults",
   "Ass.Font": "Font",
+  "Ass.FontSearchTip": "Click to list fonts, or type to search; the selected font applies to preview and export",
+  "Ass.FontListTip": "Show all fonts",
   "Ass.FontSize": "Font size",
   "Ass.Scheme": "Color scheme",
   "Ass.OutlineWidth": "Outline width",
