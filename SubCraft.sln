@@ -6,6 +6,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SubCraft.Core", "src\SubCra
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SubCraft.App", "src\SubCraft.App\SubCraft.App.csproj", "{C1A2B3D4-2222-4A2B-9C3D-000000000002}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SubCraft.Installer", "src\SubCraft.Installer\SubCraft.Installer.csproj", "{C1A2B3D4-3333-4A2B-9C3D-000000000003}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -20,6 +22,10 @@ Global
 		{C1A2B3D4-2222-4A2B-9C3D-000000000002}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{C1A2B3D4-2222-4A2B-9C3D-000000000002}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{C1A2B3D4-2222-4A2B-9C3D-000000000002}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C1A2B3D4-3333-4A2B-9C3D-000000000003}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C1A2B3D4-3333-4A2B-9C3D-000000000003}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C1A2B3D4-3333-4A2B-9C3D-000000000003}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C1A2B3D4-3333-4A2B-9C3D-000000000003}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
