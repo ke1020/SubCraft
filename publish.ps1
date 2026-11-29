@@ -21,6 +21,11 @@
 .PARAMETER FrameworkDependent
   生成依赖 .NET 运行时的包（默认自包含）。
 
+.PARAMETER PublishTrimmed
+  裁切未使用代码（自包含包体积约降 40%~57%）。
+  裁切相关的兼容开关（JSON 反射、COM 互操作、NAudio 程序集保留）已写在 SubCraft.App.csproj 中，
+  只需打开本开关即可。
+
 .PARAMETER OutputRoot
   产物根目录，默认 <仓库>\publish。
 
@@ -35,12 +40,14 @@
   ./publish.ps1 -Rids win-x64 -Zip
   ./publish.ps1 -FrameworkDependent
   ./publish.ps1 -Edition intl -Kind audio
+  ./publish.ps1 -PublishTrimmed -Zip
 #>
 param(
   [string[]]$Rids = @('win-x64'),
   [ValidateSet('all', 'cn', 'intl')][string]$Edition = 'all',
   [ValidateSet('all', 'video', 'audio')][string]$Kind = 'all',
   [switch]$FrameworkDependent,
+  [switch]$PublishTrimmed,
   [string]$OutputRoot = '',
   [string]$LibVlcRoot = '',
   [switch]$Zip
@@ -126,6 +133,10 @@ function Copy-LibVlcRuntime {
 $results = @()
 $failed = @()
 
+if ($PublishTrimmed) {
+  Write-Host "已启用裁切（PublishTrimmed）：构建期的 IL2026 / IL2104 警告属预期，兼容开关见 SubCraft.App.csproj" -ForegroundColor Yellow
+}
+
 foreach ($rid in $Rids) {
   foreach ($edition in $editions) {
     foreach ($kind in $kinds) {
@@ -145,6 +156,7 @@ foreach ($rid in $Rids) {
         )
         if ($kind -eq 'audio') { $publishArgs += '-p:EnableVideo=false' }
         if ($edition -eq 'intl') { $publishArgs += '-p:Edition=intl' }
+        if ($PublishTrimmed) { $publishArgs += '-p:PublishTrimmed=true' }
 
         if (Test-Path $out) { Remove-Item -LiteralPath $out -Recurse -Force }
 
@@ -159,6 +171,7 @@ foreach ($rid in $Rids) {
           版本      = $name
           大小MB    = [math]::Round($size / 1MB, 1)
           自包含    = if ($selfContained -eq 'true') { '是' } else { '否' }
+          裁切      = if ($PublishTrimmed) { '是' } else { '否' }
           路径      = $out
         }
 

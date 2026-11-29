@@ -11,6 +11,8 @@
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AllowedReferenceRelatedFileExtensions Condition="'$(Configuration)' == 'Release'">.xml</AllowedReferenceRelatedFileExtensions>
+    <JsonSerializerIsReflectionEnabledByDefault Condition="'$(PublishTrimmed)' == 'true'">true</JsonSerializerIsReflectionEnabledByDefault>
+    <BuiltInComInteropSupport Condition="'$(PublishTrimmed)' == 'true'">true</BuiltInComInteropSupport>
     <DefineConstants Condition="'$(EnableVideo)' == 'false'">$(DefineConstants);AUDIO_ONLY</DefineConstants>
     <OutputPath Condition="'$(EnableVideo)' == 'false' and '$(Edition)' == 'intl'">bin\intl-audio\$(Configuration)\</OutputPath>
     <OutputPath Condition="'$(EnableVideo)' == 'false' and '$(Edition)' != 'intl'">bin\audio\$(Configuration)\</OutputPath>
@@ -19,6 +21,14 @@
 
   <ItemGroup>
     <AvaloniaResource Include="THIRD-PARTY-NOTICES.md" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(PublishTrimmed)' == 'true'">
+    <!-- NAudio 走 COM（WASAPI）激活，裁切后 GetDefaultAudioEndpoint 会失败，需整包保留 -->
+    <TrimmerRootAssembly Include="NAudio" />
+    <TrimmerRootAssembly Include="NAudio.Core" />
+    <TrimmerRootAssembly Include="NAudio.Wasapi" />
+    <TrimmerRootAssembly Include="NAudio.WinMM" />
   </ItemGroup>
 
   <ItemGroup>
