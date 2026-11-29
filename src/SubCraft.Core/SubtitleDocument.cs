@@ -262,13 +262,14 @@ public static class SubtitleDocument
     private static readonly Regex SrtTimecode = new(SrtPattern, RegexOptions.Compiled);
     private static readonly Regex AssOverrideTag = new(@"\{[^}]*\}", RegexOptions.Compiled);
 
-    public static async Task<IReadOnlyList<SubtitleCue>> ReadAsync(string path, CancellationToken cancellationToken = default)
+    public static async Task<IReadOnlyList<SubtitleCue>> ReadAsync(string path, bool preserveLineBreaks = true,
+        CancellationToken cancellationToken = default)
     {
         var content = await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
-        return Parse(path, content);
+        return Parse(path, content, preserveLineBreaks);
     }
 
-    public static IReadOnlyList<SubtitleCue> Parse(string path, string content)
+    public static IReadOnlyList<SubtitleCue> Parse(string path, string content, bool preserveLineBreaks = true)
     {
         if (string.IsNullOrEmpty(content))
         {
@@ -279,8 +280,8 @@ public static class SubtitleDocument
         var extension = Path.GetExtension(path);
         return extension.Equals(".ass", StringComparison.OrdinalIgnoreCase)
                || extension.Equals(".ssa", StringComparison.OrdinalIgnoreCase)
-            ? ParseAss(content)
-            : ParseSrt(content);
+            ? ParseAss(content, preserveLineBreaks)
+            : ParseSrt(content, preserveLineBreaks);
     }
 
     public static string ToSrt(IReadOnlyList<SubtitleCue> cues)
@@ -347,7 +348,7 @@ public static class SubtitleDocument
         _ => ToSrt(cues)
     };
 
-    private static IReadOnlyList<SubtitleCue> ParseSrt(string content)
+    private static IReadOnlyList<SubtitleCue> ParseSrt(string content, bool preserveLineBreaks = true)
     {
         var lines = SplitLines(content);
         var cues = new List<SubtitleCue>();
@@ -399,7 +400,7 @@ public static class SubtitleDocument
                 cursor++;
                 if (body.Length > 0)
                 {
-                    body.Append(' ');
+                    body.Append(preserveLineBreaks ? '\n' : ' ');
                 }
 
                 body.Append(part);
@@ -411,7 +412,7 @@ public static class SubtitleDocument
         return cues;
     }
 
-    private static IReadOnlyList<SubtitleCue> ParseAss(string content)
+    private static IReadOnlyList<SubtitleCue> ParseAss(string content, bool preserveLineBreaks = true)
     {
         var lines = SplitLines(content);
         var cues = new List<SubtitleCue>();
@@ -463,7 +464,7 @@ public static class SubtitleDocument
                 continue;
             }
 
-            AddCue(cues, start, end, CleanAssText(fields[textIndex]));
+            AddCue(cues, start, end, CleanAssText(fields[textIndex], preserveLineBreaks));
         }
 
         return cues;
@@ -498,11 +499,12 @@ public static class SubtitleDocument
         return fallback;
     }
 
-    private static string CleanAssText(string text)
+    private static string CleanAssText(string text, bool preserveLineBreaks = true)
     {
+        var lineBreak = preserveLineBreaks ? "\n" : " ";
         text = AssOverrideTag.Replace(text, string.Empty);
-        return text.Replace("\\N", " ", StringComparison.Ordinal)
-            .Replace("\\n", " ", StringComparison.Ordinal)
+        return text.Replace("\\N", lineBreak, StringComparison.Ordinal)
+            .Replace("\\n", lineBreak, StringComparison.Ordinal)
             .Replace("\\h", " ", StringComparison.Ordinal)
             .Trim();
     }

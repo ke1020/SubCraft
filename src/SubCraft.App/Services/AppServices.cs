@@ -38,6 +38,9 @@ public sealed class AppSettings
     /// <summary>时间轴拖拽吸附是否开启，默认开启。</summary>
     public bool SnapEnabled { get; set; } = true;
 
+    /// <summary>导入字幕时保留原文换行（关闭则合并为一行），默认开启。</summary>
+    public bool PreserveLineBreaks { get; set; } = true;
+
     /// <summary>播放倍速，默认 1。</summary>
     public double PlaybackSpeed { get; set; } = 1;
 

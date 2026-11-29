@@ -131,6 +131,15 @@
                         </ComboBox>
                       </Grid>
 
+                      <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center"
+                            ToolTip.Tip="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=Settings.PreserveLineBreaksTip}">
+                        <TextBlock Text="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=Settings.PreserveLineBreaks}" FontSize="{StaticResource FontSizeCaption}"
+                                   Foreground="{DynamicResource TextDimBrush}" VerticalAlignment="Center" />
+                        <ToggleSwitch Grid.Column="1" OnContent="" OffContent=""
+                                      AutomationProperties.Name="PreserveLineBreaksToggle"
+                                      IsChecked="{Binding PreserveLineBreaks, Mode=TwoWay}" />
+                      </Grid>
+
                       <Border Height="1" Background="{DynamicResource StrokeBrush}" />
 
                       <StackPanel Spacing="8" IsVisible="{Binding !IsResetConfirmPending}">

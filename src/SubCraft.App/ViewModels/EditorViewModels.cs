@@ -269,6 +269,7 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         IsTimelineCollapsed = settings.TimelineCollapsed;
         IsSearchOpen = settings.SearchOpen;
         SnapEnabled = settings.SnapEnabled;
+        PreserveLineBreaks = settings.PreserveLineBreaks;
         PlaybackSpeed = settings.PlaybackSpeed;
         SelectedSpeed = Speeds.FirstOrDefault(option => Math.Abs(option.Rate - PlaybackSpeed) < 0.001) ?? Speeds[2];
 
@@ -569,6 +570,10 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
 
     [ObservableProperty]
     private bool _snapEnabled = true;
+
+    /// <summary>导入字幕时保留原文换行；关闭后多行字幕会合并为一行。</summary>
+    [ObservableProperty]
+    private bool _preserveLineBreaks = true;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TimelineAreaHeight))]
@@ -978,7 +983,7 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         try
         {
             IsBusy = true;
-            var cues = await SubtitleDocument.ReadAsync(path);
+            var cues = await SubtitleDocument.ReadAsync(path, PreserveLineBreaks);
             _allCues.Clear();
             _nextCueId = 1;
             foreach (var cue in cues)
@@ -1248,6 +1253,17 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         }
 
         _settings.Current.SnapEnabled = value;
+        _settings.Save();
+    }
+
+    partial void OnPreserveLineBreaksChanged(bool value)
+    {
+        if (_suppressSettingsWrites)
+        {
+            return;
+        }
+
+        _settings.Current.PreserveLineBreaks = value;
         _settings.Save();
     }
 
