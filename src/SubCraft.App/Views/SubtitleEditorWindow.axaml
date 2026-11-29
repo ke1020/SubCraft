@@ -184,6 +184,7 @@
                                      FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource TextDimBrush}" VerticalAlignment="Center" />
                           <ComboBox Grid.Column="1" Classes="field"
                                     ItemsSource="{Binding AssFonts}" SelectedItem="{Binding SelectedAssFont}"
+                                    MaxDropDownHeight="320" IsTextSearchEnabled="True"
                                     AutomationProperties.Name="AssFont">
                             <ComboBox.ItemTemplate>
                               <DataTemplate>

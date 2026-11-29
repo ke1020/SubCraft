@@ -295,7 +295,9 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         _settings.Save();
     }
 
-    public IReadOnlyList<string> AssFonts => AssStyleSettings.DefaultFonts;
+    public IReadOnlyList<string> AssFonts => _assFonts ??= AssStyleSettings.GetInstalledFonts();
+
+    private IReadOnlyList<string>? _assFonts;
 
     public ObservableCollection<AssSchemeOption> AssSchemeOptions { get; } = [];
 
@@ -404,7 +406,7 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         _suppressSettingsWrites = true;
         try
         {
-            SelectedAssFont = AssFonts.Contains(ass.FontName) ? ass.FontName : AssFonts[0];
+            SelectedAssFont = ResolveAssFont(ass.FontName);
             AssFontSize = ass.FontSize;
             AssBold = ass.Bold;
             SelectedAssScheme = AssSchemeOptions.FirstOrDefault(option => option.Scheme.Id == ass.ColorSchemeId)
@@ -428,6 +430,35 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         ApplyAssStyle(defaults);
         _settings.Current.AssStyle = defaults;
         _settings.Save();
+    }
+
+    /// <summary>把保存的字体名匹配到系统已安装字体；找不到时回退到平台默认字体。</summary>
+    private string ResolveAssFont(string? fontName)
+    {
+        if (!string.IsNullOrWhiteSpace(fontName))
+        {
+            foreach (var candidate in AssStyleSettings.GetFontAliases(fontName).Prepend(fontName))
+            {
+                var match = AssFonts.FirstOrDefault(name =>
+                    string.Equals(name, candidate, StringComparison.OrdinalIgnoreCase));
+                if (match is not null)
+                {
+                    return match;
+                }
+            }
+        }
+
+        foreach (var fallback in new[] { SubtitleStyle.DefaultFontName, AssStyleSettings.GetSystemDefaultFontName() })
+        {
+            var match = AssFonts.FirstOrDefault(name =>
+                string.Equals(name, fallback, StringComparison.OrdinalIgnoreCase));
+            if (match is not null)
+            {
+                return match;
+            }
+        }
+
+        return AssFonts[0];
     }
 
     private void OnSettingsChanged(object? sender, AppSettings settings)
