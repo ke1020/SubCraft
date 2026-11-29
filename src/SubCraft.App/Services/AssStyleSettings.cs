@@ -3,7 +3,7 @@ using SubCraft.Core;
 
 namespace SubCraft.Services;
 
-/// <summary>ASS 导出样式（设置面板可调，不提供预览）。</summary>
+/// <summary>ASS 导出样式（设置面板可调，画面区字幕按同一份样式预览）。</summary>
 public sealed class AssStyleSettings
 {
     public string ColorSchemeId { get; set; } = SubtitleColorSchemes.Default.Id;

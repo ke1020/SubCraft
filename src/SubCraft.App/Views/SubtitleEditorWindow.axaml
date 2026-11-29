@@ -367,17 +367,9 @@
           <Grid Grid.Column="0" RowDefinitions="*,Auto">
             <Border Grid.Row="0" Classes="stage">
               <Panel>
-                <ctl:VideoSurface Frame="{Binding VideoFrame}" FrameVersion="{Binding VideoFrameVersion}" />
-
-                <TextBlock Text="{Binding CurrentSubtitleText}"
-                           HorizontalAlignment="Center" VerticalAlignment="Bottom"
-                           Margin="36,0,36,28" MaxWidth="760" TextAlignment="Center" TextWrapping="Wrap"
-                           FontSize="19" FontWeight="Medium" Foreground="White"
-                           IsHitTestVisible="False">
-                  <TextBlock.Effect>
-                    <DropShadowEffect BlurRadius="8" OffsetX="0" OffsetY="2" Color="Black" Opacity="0.9" />
-                  </TextBlock.Effect>
-                </TextBlock>
+                <ctl:VideoSurface Frame="{Binding VideoFrame}" FrameVersion="{Binding VideoFrameVersion}"
+                                  SubtitleText="{Binding CurrentSubtitleText}"
+                                  AssStyle="{Binding PreviewStyle}" />
 
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8"
                             IsVisible="{Binding IsAudioPlaceholderVisible}">

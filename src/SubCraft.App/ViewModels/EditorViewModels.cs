@@ -304,28 +304,56 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
     public ObservableCollection<AssAlignmentOption> AssAlignmentOptions { get; } = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PreviewStyle))]
     private string _selectedAssFont = AssStyleSettings.DefaultFonts[0];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PreviewStyle))]
     private int _assFontSize = SubtitleStyle.DefaultFontSize;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PreviewStyle))]
     private bool _assBold;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PreviewStyle))]
     private AssSchemeOption? _selectedAssScheme;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PreviewStyle))]
     private double _assOutlineWidth = SubtitleStyle.DefaultOutlineWidth;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PreviewStyle))]
     private double _assShadow = SubtitleStyle.DefaultShadow;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PreviewStyle))]
     private int _assMarginVertical = SubtitleStyle.DefaultMarginVertical;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PreviewStyle))]
     private AssAlignmentOption? _selectedAssAlignment;
+
+    /// <summary>画面区字幕预览样式：与 ASS 导出的样式同源（方案会覆盖主色/描边色/阴影）。</summary>
+    public SubtitleStyle PreviewStyle
+    {
+        get
+        {
+            var style = new SubtitleStyle
+            {
+                FontName = SelectedAssFont,
+                FontSize = AssFontSize,
+                Bold = AssBold,
+                OutlineWidth = AssOutlineWidth,
+                Shadow = AssShadow,
+                MarginVertical = AssMarginVertical,
+                Alignment = SelectedAssAlignment?.Value ?? SubtitleAlignment.Bottom
+            };
+
+            return (SelectedAssScheme?.Scheme ?? SubtitleColorSchemes.Default).ApplyTo(style);
+        }
+    }
 
     partial void OnSelectedAssFontChanged(string value) => SaveAssStyle(style => style.FontName = value);
 
