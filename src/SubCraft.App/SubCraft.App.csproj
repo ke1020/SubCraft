@@ -7,8 +7,10 @@
     <AssemblyName>SubCraft</AssemblyName>
     <AssemblyName Condition="'$(EnableVideo)' == 'false'">SubCraft.Audio</AssemblyName>
     <Version>0.1.0</Version>
+    <ApplicationIcon>Assets\icons\logo.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AllowedReferenceRelatedFileExtensions Condition="'$(Configuration)' == 'Release'">.xml</AllowedReferenceRelatedFileExtensions>
     <DefineConstants Condition="'$(EnableVideo)' == 'false'">$(DefineConstants);AUDIO_ONLY</DefineConstants>
     <OutputPath Condition="'$(EnableVideo)' == 'false' and '$(Edition)' == 'intl'">bin\intl-audio\$(Configuration)\</OutputPath>
     <OutputPath Condition="'$(EnableVideo)' == 'false' and '$(Edition)' != 'intl'">bin\audio\$(Configuration)\</OutputPath>
@@ -16,12 +18,22 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <AvaloniaResource Include="THIRD-PARTY-NOTICES.md" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="LICENSES\*.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\NOTICE" Link="NOTICE" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
-    <PackageReference Include="FluentIcons.Avalonia" />
     <PackageReference Include="NAudio" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
   </ItemGroup>
@@ -40,7 +52,23 @@
   </ItemGroup>
 
   <ItemGroup>
+    <AvaloniaResource Include="Assets\icons\logo3.png" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="..\..\subcraft.$(Edition).json" Link="subcraft.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Assets\Lang\*.json" Link="lang\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <Target Name="RemovePublishSymbols" AfterTargets="Publish" Condition="'$(Configuration)' == 'Release'">
+    <ItemGroup>
+      <PublishSymbols Include="$(PublishDir)**\*.pdb" />
+      <!-- 崩溃转储/调试器专用文件：运行期用不到，自包含包里白占 ~6MB -->
+      <PublishSymbols Include="$(PublishDir)mscordaccore*.dll" />
+      <PublishSymbols Include="$(PublishDir)mscordbi*.dll" />
+      <PublishSymbols Include="$(PublishDir)createdump.exe" />
+      <PublishSymbols Include="$(PublishDir)Microsoft.DiaSymReader.Native*.dll" />
+    </ItemGroup>
+    <Delete Files="@(PublishSymbols)" />
+  </Target>
 </Project>

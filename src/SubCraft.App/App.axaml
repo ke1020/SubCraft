@@ -1,6 +1,6 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:c="using:SubCraft.Controls"
              x:Class="SubCraft.App"
              RequestedThemeVariant="Dark">
 
@@ -613,17 +613,20 @@
       <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
     </Style>
 
-    <Style Selector="ic|SymbolIcon.icon">
-      <Setter Property="FontSize" Value="{StaticResource IconSizeSm}" />
+    <Style Selector="c|Icon.icon">
+      <Setter Property="Width" Value="{StaticResource IconSizeSm}" />
+      <Setter Property="Height" Value="{StaticResource IconSizeSm}" />
     </Style>
-    <Style Selector="ic|SymbolIcon.empty-icon">
-      <Setter Property="FontSize" Value="{StaticResource IconSizeEmpty}" />
+    <Style Selector="c|Icon.empty-icon">
+      <Setter Property="Width" Value="{StaticResource IconSizeEmpty}" />
+      <Setter Property="Height" Value="{StaticResource IconSizeEmpty}" />
       <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
     </Style>
 
     <!-- 时间轴小图标（撤销/重做）：圆形箭头视觉偏大，降一档 -->
-    <Style Selector="ic|SymbolIcon.icon-sm">
-      <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}" />
+    <Style Selector="c|Icon.icon-sm">
+      <Setter Property="Width" Value="{StaticResource FontSizeCaption}" />
+      <Setter Property="Height" Value="{StaticResource FontSizeCaption}" />
     </Style>
 
     <!-- 另存为：按钮组里仅显示下拉箭头，收窄为图标按钮 -->

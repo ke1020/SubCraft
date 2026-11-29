@@ -1,10 +1,13 @@
 using System;
 using System.ComponentModel;
+using System.IO;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Platform;
 using Avalonia.Threading;
 using SubCraft.Services;
 using SubCraft.ViewModels;
@@ -282,5 +285,48 @@ public partial class SubtitleEditorWindow : ChromeWindow
         {
             command.Execute(null);
         }
+    }
+
+    private void OnOpenLicensesClick(object? sender, RoutedEventArgs e)
+    {
+        string text;
+        try
+        {
+            var assembly = typeof(SubtitleEditorWindow).Assembly.GetName().Name;
+            using var stream = AssetLoader.Open(new Uri($"avares://{assembly}/THIRD-PARTY-NOTICES.md"));
+            using var reader = new StreamReader(stream);
+            text = reader.ReadToEnd();
+        }
+        catch
+        {
+            text = "第三方许可信息请查看安装目录下的 THIRD-PARTY-NOTICES.md 与 LICENSES 目录。";
+        }
+
+        var window = new Window
+        {
+            Title = "开源许可 / Third-Party Licenses",
+            Width = 760,
+            Height = 640,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Background = new SolidColorBrush(Color.Parse("#0B0D12")),
+            Content = new ScrollViewer
+            {
+                Content = new SelectableTextBlock
+                {
+                    Text = text,
+                    TextWrapping = TextWrapping.Wrap,
+                    Foreground = new SolidColorBrush(Color.Parse("#E8EBF2")),
+                    Margin = new Thickness(18),
+                    FontSize = 12,
+                },
+            },
+        };
+
+        if (Icon is not null)
+        {
+            window.Icon = Icon;
+        }
+
+        _ = window.ShowDialog(this);
     }
 }

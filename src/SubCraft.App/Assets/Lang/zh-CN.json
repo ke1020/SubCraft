@@ -74,6 +74,7 @@
   "About.UpdateAvailable": "发现新版本 {0}",
   "About.UpdateFailed": "检查更新失败",
   "About.Download": "下载更新",
+  "About.Licenses": "开源许可",
   "Ass.Section": "ASS 字幕样式",
   "Ass.Reset": "恢复默认",
   "Ass.Font": "字体",

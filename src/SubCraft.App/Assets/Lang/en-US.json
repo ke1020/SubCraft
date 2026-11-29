@@ -74,6 +74,7 @@
   "About.UpdateAvailable": "New version {0} available",
   "About.UpdateFailed": "Update check failed",
   "About.Download": "Download update",
+  "About.Licenses": "Open source licenses",
   "Ass.Section": "ASS subtitle style",
   "Ass.Reset": "Restore defaults",
   "Ass.Font": "Font",
