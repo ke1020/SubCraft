@@ -84,13 +84,22 @@ public sealed class JsonSettingsStore : IAppSettingsStore
 
     private readonly string _path;
 
-    public JsonSettingsStore()
+    public JsonSettingsStore(IEditionService edition)
     {
         var directory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SubCraft");
-        _path = Path.Combine(directory, "settings.json");
+        _path = Path.Combine(directory, SettingsFileName(edition.Current.Edition));
         Current = Load(directory);
     }
+
+    /// <summary>
+    /// 版本档各自的配置文件：国内版沿用 settings.json，国际版另存一份，
+    /// 避免国内版记住的语言、窗口位置等偏好让国际版一启动就不是英文。
+    /// </summary>
+    private static string SettingsFileName(string edition)
+        => string.Equals(edition, "intl", StringComparison.OrdinalIgnoreCase)
+            ? "settings.intl.json"
+            : "settings.json";
 
     public AppSettings Current { get; private set; }
 
