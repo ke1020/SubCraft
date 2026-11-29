@@ -3,6 +3,7 @@ using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -17,10 +18,10 @@ namespace SubCraft.Services;
 public sealed class AppSettings
 {
     /// <summary>字幕列表面板宽度，默认 460。</summary>
-    public double CuePanelWidth { get; set; } = 460;
+    public double CuePanelWidth { get; set; } = 420;
 
     /// <summary>时间轴画布高度，默认 172。</summary>
-    public double TimelineHeight { get; set; } = 172;
+    public double TimelineHeight { get; set; } = 102;
 
     /// <summary>时间轴是否折叠。</summary>
     public bool TimelineCollapsed { get; set; }
@@ -31,11 +32,17 @@ public sealed class AppSettings
     /// <summary>主题：Dark / Light，默认 Dark。</summary>
     public string Theme { get; set; } = "Dark";
 
+    /// <summary>界面语言：zh-CN / en-US；null 表示跟随版本默认语言。</summary>
+    public string? Language { get; set; }
+
     /// <summary>时间轴拖拽吸附是否开启，默认开启。</summary>
     public bool SnapEnabled { get; set; } = true;
 
     /// <summary>播放倍速，默认 1。</summary>
     public double PlaybackSpeed { get; set; } = 1;
+
+    /// <summary>ASS 导出样式设置。</summary>
+    public AssStyleSettings AssStyle { get; set; } = new();
 
     /// <summary>窗口宽度（逻辑像素），默认 1180（与 XAML 初值一致）。</summary>
     public double WindowWidth { get; set; } = 1180;
@@ -163,20 +170,28 @@ public sealed class ThemeService : IThemeService
     }
 }
 
-/// <summary>编辑器用的轻量音频播放；不支持的格式返回 false，界面降级为静音预览。</summary>
-public interface IAudioPlayback : IDisposable
+/// <summary>编辑器的媒体播放抽象；视频帧可选，不支持的格式返回 false 并降级为静音预览。</summary>
+public interface IMediaPlayback : IDisposable
 {
     bool IsLoaded { get; }
 
     bool IsPlaying { get; }
 
+    bool HasVideo { get; }
+
+    bool SupportsVideo { get; }
+
     TimeSpan Duration { get; }
 
     TimeSpan Position { get; }
 
+    IImage? Frame { get; }
+
     event EventHandler<TimeSpan>? PositionChanged;
 
     event EventHandler? PlaybackEnded;
+
+    event EventHandler? FrameChanged;
 
     Task<bool> LoadAsync(string mediaPath, CancellationToken cancellationToken = default);
 
@@ -187,21 +202,31 @@ public interface IAudioPlayback : IDisposable
     void Seek(TimeSpan position);
 }
 
-public interface IAudioPlaybackFactory
+public interface IMediaPlaybackFactory
 {
     bool IsSupported { get; }
 
-    IAudioPlayback Create();
+    IMediaPlayback Create();
 }
 
-public sealed class AudioPlaybackFactory : IAudioPlaybackFactory
+/// <summary>优先使用 Installer 安装的 LibVLC；Windows 无 LibVLC 时回退到 NAudio 纯音频播放。</summary>
+public sealed class MediaPlaybackFactory : IMediaPlaybackFactory
 {
+#if AUDIO_ONLY
     public bool IsSupported => OperatingSystem.IsWindows();
 
-    public IAudioPlayback Create() => new AudioPlayback();
+    public IMediaPlayback Create() => new AudioPlayback();
+#else
+    public bool IsSupported => LibVlcRuntimeLocator.Resolve() is not null || OperatingSystem.IsWindows();
+
+    public IMediaPlayback Create()
+        => LibVlcRuntimeLocator.Resolve() is { } runtime
+            ? new LibVlcMediaPlayback(runtime)
+            : new AudioPlayback();
+#endif
 }
 
-internal sealed class AudioPlayback : IAudioPlayback
+internal sealed class AudioPlayback : IMediaPlayback
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(50);
     private static readonly TimeSpan OutputLatency = TimeSpan.FromMilliseconds(30);
@@ -222,9 +247,21 @@ internal sealed class AudioPlayback : IAudioPlayback
 
     public bool IsPlaying => _output?.PlaybackState == PlaybackState.Playing;
 
+    public bool HasVideo => false;
+
+    public bool SupportsVideo => false;
+
     public TimeSpan Duration => _reader?.TotalTime ?? TimeSpan.Zero;
 
     public TimeSpan Position => _reader is null ? TimeSpan.Zero : Clamp(_reader.CurrentTime - OutputLatency);
+
+    public IImage? Frame => null;
+
+    public event EventHandler? FrameChanged
+    {
+        add { }
+        remove { }
+    }
 
     public event EventHandler<TimeSpan>? PositionChanged;
 
@@ -397,6 +434,10 @@ public interface IFileDialogService
 
 public sealed class FileDialogService : IFileDialogService
 {
+    private readonly ILocalizationService _localization;
+
+    public FileDialogService(ILocalizationService localization) => _localization = localization;
+
     private static Window? Owner
         => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
 
@@ -409,11 +450,11 @@ public sealed class FileDialogService : IFileDialogService
 
         var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "打开字幕",
+            Title = _localization.Get("Dialog.OpenSubtitle"),
             AllowMultiple = false,
             FileTypeFilter =
             [
-                new FilePickerFileType("字幕文件")
+                new FilePickerFileType(_localization.Get("Dialog.SubtitleFiles"))
                 {
                     Patterns = ["*.srt", "*.vtt", "*.ass", "*.ssa", "*.txt"]
                 }
@@ -432,11 +473,11 @@ public sealed class FileDialogService : IFileDialogService
 
         var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "载入媒体",
+            Title = _localization.Get("Dialog.LoadMedia"),
             AllowMultiple = false,
             FileTypeFilter =
             [
-                new FilePickerFileType("音视频")
+                new FilePickerFileType(_localization.Get("Dialog.MediaFiles"))
                 {
                     Patterns =
                     [
@@ -460,7 +501,7 @@ public sealed class FileDialogService : IFileDialogService
         var extension = SubtitleFormats.Extension(format);
         var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "保存字幕",
+            Title = _localization.Get("Dialog.SaveSubtitle"),
             SuggestedFileName = suggestedName + extension,
             DefaultExtension = extension.TrimStart('.'),
             ShowOverwritePrompt = true,

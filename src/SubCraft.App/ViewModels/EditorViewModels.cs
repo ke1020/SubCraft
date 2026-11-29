@@ -155,6 +155,19 @@ public sealed partial class SubtitleCueItemViewModel : ViewModelBase
 
 public sealed record SpeedOption(double Rate, string Label);
 
+public sealed record AssSchemeOption(SubtitleColorScheme Scheme, string Display)
+{
+    public string PrimaryColor => Scheme.PrimaryColor;
+
+    public string OutlineColor => Scheme.OutlineColor;
+
+    public Avalonia.Media.IBrush PrimaryBrush => Avalonia.Media.Brush.Parse(Scheme.PrimaryColor);
+
+    public Avalonia.Media.IBrush OutlineBrush => Avalonia.Media.Brush.Parse(Scheme.OutlineColor);
+}
+
+public sealed record AssAlignmentOption(SubtitleAlignment Value, string Code, string Display);
+
 public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
 {
     private const double MaxZoom = 80;
@@ -172,7 +185,11 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
     private readonly IFileDialogService _files;
     private readonly IAppSettingsStore _settings;
     private readonly IThemeService _theme;
-    private readonly IAudioPlayback? _audio;
+    private readonly ILocalizationService _localization;
+    private readonly IEditionService _edition;
+    private readonly IUpdateService _updates;
+    private readonly ILinkLauncher _links;
+    private readonly IMediaPlayback? _audio;
     private readonly List<SubtitleCueItemViewModel> _allCues = [];
     private readonly List<EditorSnapshot> _undoStack = [];
     private readonly List<EditorSnapshot> _redoStack = [];
@@ -191,11 +208,19 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         IFileDialogService files,
         IAppSettingsStore settings,
         IThemeService theme,
-        IAudioPlaybackFactory audioFactory)
+        IMediaPlaybackFactory mediaFactory,
+        ILocalizationService localization,
+        IEditionService edition,
+        IUpdateService updates,
+        ILinkLauncher links)
     {
         _files = files;
         _settings = settings;
         _theme = theme;
+        _localization = localization;
+        _edition = edition;
+        _updates = updates;
+        _links = links;
 
         Speeds =
         [
@@ -204,6 +229,8 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         ];
 
         _selectedSpeed = Speeds[2];
+
+        RefreshAssOptions();
 
         _suppressSettingsWrites = true;
         try
@@ -217,17 +244,21 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
 
         settings.Changed += OnSettingsChanged;
 
-        if (audioFactory.IsSupported)
+        if (mediaFactory.IsSupported)
         {
-            _audio = audioFactory.Create();
+            _audio = mediaFactory.Create();
             _audio.PositionChanged += OnAudioPositionChanged;
             _audio.PlaybackEnded += OnAudioPlaybackEnded;
+            _audio.FrameChanged += OnMediaFrameChanged;
         }
 
         UpdateLayoutMetrics();
         UpdateDuration();
         TimelineViewSpan = Duration;
         RefreshVisibleCues();
+
+        FileName = _localization.Get("App.Untitled");
+        _localization.LanguageChanged += OnLanguageChanged;
     }
 
     /// <summary>把设置实例回填到所有绑定字段；调用方负责置 _suppressSettingsWrites。</summary>
@@ -240,6 +271,163 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         SnapEnabled = settings.SnapEnabled;
         PlaybackSpeed = settings.PlaybackSpeed;
         SelectedSpeed = Speeds.FirstOrDefault(option => Math.Abs(option.Rate - PlaybackSpeed) < 0.001) ?? Speeds[2];
+
+        var language = _localization.Options.FirstOrDefault(option => option.Code == settings.Language);
+        SelectedLanguage = language ?? _localization.Options.First(option => option.Code == _localization.Language);
+
+        ApplyAssStyle(settings.AssStyle);
+    }
+
+    partial void OnSelectedLanguageChanged(LanguageOption? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        _localization.Apply(value.Code);
+        if (_suppressSettingsWrites)
+        {
+            return;
+        }
+
+        _settings.Current.Language = value.Code;
+        _settings.Save();
+    }
+
+    public IReadOnlyList<string> AssFonts => AssStyleSettings.DefaultFonts;
+
+    public ObservableCollection<AssSchemeOption> AssSchemeOptions { get; } = [];
+
+    public ObservableCollection<AssAlignmentOption> AssAlignmentOptions { get; } = [];
+
+    [ObservableProperty]
+    private string _selectedAssFont = AssStyleSettings.DefaultFonts[0];
+
+    [ObservableProperty]
+    private int _assFontSize = SubtitleStyle.DefaultFontSize;
+
+    [ObservableProperty]
+    private bool _assBold;
+
+    [ObservableProperty]
+    private AssSchemeOption? _selectedAssScheme;
+
+    [ObservableProperty]
+    private double _assOutlineWidth = SubtitleStyle.DefaultOutlineWidth;
+
+    [ObservableProperty]
+    private double _assShadow = SubtitleStyle.DefaultShadow;
+
+    [ObservableProperty]
+    private int _assMarginVertical = SubtitleStyle.DefaultMarginVertical;
+
+    [ObservableProperty]
+    private AssAlignmentOption? _selectedAssAlignment;
+
+    partial void OnSelectedAssFontChanged(string value) => SaveAssStyle(style => style.FontName = value);
+
+    partial void OnAssFontSizeChanged(int value) => SaveAssStyle(style => style.FontSize = value);
+
+    partial void OnAssBoldChanged(bool value) => SaveAssStyle(style => style.Bold = value);
+
+    partial void OnSelectedAssSchemeChanged(AssSchemeOption? value)
+    {
+        if (value is not null)
+        {
+            SaveAssStyle(style => style.ColorSchemeId = value.Scheme.Id);
+        }
+    }
+
+    partial void OnAssOutlineWidthChanged(double value) => SaveAssStyle(style => style.OutlineWidth = value);
+
+    partial void OnAssShadowChanged(double value) => SaveAssStyle(style => style.Shadow = value);
+
+    partial void OnAssMarginVerticalChanged(int value) => SaveAssStyle(style => style.MarginVertical = value);
+
+    partial void OnSelectedAssAlignmentChanged(AssAlignmentOption? value)
+    {
+        if (value is not null)
+        {
+            SaveAssStyle(style => style.Alignment = value.Code);
+        }
+    }
+
+    private void SaveAssStyle(Action<AssStyleSettings> apply)
+    {
+        if (_suppressSettingsWrites)
+        {
+            return;
+        }
+
+        apply(_settings.Current.AssStyle);
+        _settings.Save();
+    }
+
+    private void RefreshAssOptions()
+    {
+        var schemeId = SelectedAssScheme?.Scheme.Id ?? _settings.Current.AssStyle.ColorSchemeId;
+        var alignmentCode = SelectedAssAlignment?.Code ?? _settings.Current.AssStyle.Alignment;
+
+        var previous = _suppressSettingsWrites;
+        _suppressSettingsWrites = true;
+        try
+        {
+            AssSchemeOptions.Clear();
+            foreach (var scheme in SubtitleColorSchemes.All)
+            {
+                AssSchemeOptions.Add(new AssSchemeOption(scheme, _localization.Get("Ass.Scheme." + scheme.Id)));
+            }
+
+            AssAlignmentOptions.Clear();
+            AssAlignmentOptions.Add(new AssAlignmentOption(
+                SubtitleAlignment.Bottom, nameof(SubtitleAlignment.Bottom), _localization.Get("Ass.Align.Bottom")));
+            AssAlignmentOptions.Add(new AssAlignmentOption(
+                SubtitleAlignment.Middle, nameof(SubtitleAlignment.Middle), _localization.Get("Ass.Align.Middle")));
+            AssAlignmentOptions.Add(new AssAlignmentOption(
+                SubtitleAlignment.Top, nameof(SubtitleAlignment.Top), _localization.Get("Ass.Align.Top")));
+
+            SelectedAssScheme = AssSchemeOptions.FirstOrDefault(option => option.Scheme.Id == schemeId)
+                                ?? AssSchemeOptions[0];
+            SelectedAssAlignment = AssAlignmentOptions.FirstOrDefault(option => option.Code == alignmentCode)
+                                   ?? AssAlignmentOptions[0];
+        }
+        finally
+        {
+            _suppressSettingsWrites = previous;
+        }
+    }
+
+    private void ApplyAssStyle(AssStyleSettings ass)
+    {
+        var previous = _suppressSettingsWrites;
+        _suppressSettingsWrites = true;
+        try
+        {
+            SelectedAssFont = AssFonts.Contains(ass.FontName) ? ass.FontName : AssFonts[0];
+            AssFontSize = ass.FontSize;
+            AssBold = ass.Bold;
+            SelectedAssScheme = AssSchemeOptions.FirstOrDefault(option => option.Scheme.Id == ass.ColorSchemeId)
+                                ?? AssSchemeOptions[0];
+            AssOutlineWidth = ass.OutlineWidth;
+            AssShadow = ass.Shadow;
+            AssMarginVertical = ass.MarginVertical;
+            SelectedAssAlignment = AssAlignmentOptions.FirstOrDefault(option => option.Code == ass.Alignment)
+                                   ?? AssAlignmentOptions[0];
+        }
+        finally
+        {
+            _suppressSettingsWrites = previous;
+        }
+    }
+
+    [RelayCommand]
+    private void ResetAssStyle()
+    {
+        var defaults = new AssStyleSettings();
+        ApplyAssStyle(defaults);
+        _settings.Current.AssStyle = defaults;
+        _settings.Save();
     }
 
     private void OnSettingsChanged(object? sender, AppSettings settings)
@@ -257,19 +445,26 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         UpdateLayoutMetrics();
         _theme.Apply();
         OnPropertyChanged(nameof(IsDarkTheme));
-        SettingsStatus = "已恢复默认设置";
+        SettingsStatus = _localization.Get("Settings.ResetDone");
     }
 
     public ObservableCollection<SubtitleCueItemViewModel> Cues { get; } = [];
 
     public IReadOnlyList<SpeedOption> Speeds { get; }
 
+    public IReadOnlyList<LanguageOption> LanguageOptions => _localization.Options;
+
+    public string Language => _localization.Language;
+
+    [ObservableProperty]
+    private LanguageOption? _selectedLanguage;
+
     [ObservableProperty]
     private SpeedOption _selectedSpeed;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(WindowTitle))]
-    private string _fileName = "未命名";
+    private string _fileName = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(WindowTitle))]
@@ -419,7 +614,16 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
 
     public bool ShowEmptyState => !HasMedia && _allCues.Count == 0;
 
-    public bool IsAudioPlaceholderVisible => HasMedia;
+    public string EmptyStateHint => _localization.Get(BuildFeatures.HasVideo ? "Empty.DropMedia" : "Empty.DropAudio");
+
+    public Avalonia.Media.IImage? VideoFrame => _audio?.Frame;
+
+    public int VideoFrameVersion { get; private set; }
+
+    public bool IsVideoBackendAvailable => _audio?.SupportsVideo ?? false;
+
+
+    public bool IsAudioPlaceholderVisible => HasMedia && !(_audio?.HasVideo ?? false);
 
     public bool HasAudio => IsAudioLoaded;
 
@@ -429,7 +633,7 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         ? TotalCueCount.ToString(CultureInfo.InvariantCulture)
         : $"{Cues.Count}/{TotalCueCount}";
 
-    public string SearchToggleTip => IsSearchOpen ? "隐藏搜索 (Ctrl+F)" : "搜索字幕 (Ctrl+F)";
+    public string SearchToggleTip => _localization.Get(IsSearchOpen ? "Search.HideTip" : "Search.ShowTip");
 
     public bool IsDarkTheme
     {
@@ -576,6 +780,82 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(IsDarkTheme));
     }
 
+    public string AppVersionText => string.Format(_localization.Get("About.Version"), _edition.Current.Version);
+
+    public string WebsiteUrl => _edition.Current.Website;
+
+    public string GitHubUrl => _edition.Current.GitHub;
+
+    public string GiteeUrl => _edition.Current.Gitee;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUpdateStatus))]
+    private string _updateStatus = string.Empty;
+
+    [ObservableProperty]
+    private bool _isCheckingUpdate;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUpdate))]
+    private string? _updateDownloadUrl;
+
+    public bool HasUpdate => !string.IsNullOrWhiteSpace(UpdateDownloadUrl);
+
+    public bool HasUpdateStatus => !string.IsNullOrWhiteSpace(UpdateStatus);
+
+    [RelayCommand]
+    private async Task CheckUpdateAsync()
+    {
+        if (IsCheckingUpdate)
+        {
+            return;
+        }
+
+        IsCheckingUpdate = true;
+        UpdateStatus = _localization.Get("About.Checking");
+        try
+        {
+            var result = await _updates.CheckAsync();
+            if (!result.Succeeded)
+            {
+                UpdateStatus = _localization.Get("About.UpdateFailed");
+                UpdateDownloadUrl = null;
+            }
+            else if (result.HasUpdate)
+            {
+                UpdateStatus = string.Format(_localization.Get("About.UpdateAvailable"), result.LatestVersion);
+                UpdateDownloadUrl = result.DownloadUrl;
+            }
+            else
+            {
+                UpdateStatus = _localization.Get("About.UpToDate");
+                UpdateDownloadUrl = null;
+            }
+        }
+        finally
+        {
+            IsCheckingUpdate = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task OpenLinkAsync(string? url)
+    {
+        if (!string.IsNullOrWhiteSpace(url))
+        {
+            await _links.OpenAsync(url);
+        }
+    }
+
+    [RelayCommand]
+    private async Task OpenDownloadAsync()
+    {
+        if (UpdateDownloadUrl is { } url)
+        {
+            await _links.OpenAsync(url);
+        }
+    }
+
     [RelayCommand]
     private void RequestResetSettings() => IsResetConfirmPending = true;
 
@@ -662,7 +942,7 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            ErrorMessage = $"打开字幕失败：{ex.Message}";
+            ErrorMessage = string.Format(_localization.Get("Error.OpenSubtitle"), ex.Message);
         }
         finally
         {
@@ -685,7 +965,11 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
 
             if (!IsAudioLoaded)
             {
-                ErrorMessage = "无法解码该媒体的音频，已切换为静音预览。";
+                ErrorMessage = _localization.Get("Error.DecodeAudio");
+            }
+            else if (BuildFeatures.HasVideo && !IsVideoBackendAvailable)
+            {
+                ErrorMessage = _localization.Get("Error.NoVideoBackend");
             }
             else
             {
@@ -852,13 +1136,31 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         }
     }
 
+    private void OnLanguageChanged(object? sender, EventArgs e)
+    {
+        OnPropertyChanged(nameof(Language));
+        OnPropertyChanged(nameof(AppVersionText));
+        OnPropertyChanged(nameof(EmptyStateHint));
+        OnPropertyChanged(nameof(SearchToggleTip));
+        OnPropertyChanged(nameof(WindowTitle));
+
+        if (string.IsNullOrEmpty(_filePath))
+        {
+            FileName = _localization.Get("App.Untitled");
+        }
+
+        RefreshAssOptions();
+    }
+
     public void Dispose()
     {
         _settings.Changed -= OnSettingsChanged;
+        _localization.LanguageChanged -= OnLanguageChanged;
         if (_audio is not null)
         {
             _audio.PositionChanged -= OnAudioPositionChanged;
             _audio.PlaybackEnded -= OnAudioPlaybackEnded;
+            _audio.FrameChanged -= OnMediaFrameChanged;
             _audio.Dispose();
         }
     }
@@ -1042,7 +1344,7 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
             }
             catch (InvalidOperationException)
             {
-                ErrorMessage = "音频播放失败。";
+                ErrorMessage = _localization.Get("Error.AudioPlayback");
                 return;
             }
         }
@@ -1095,6 +1397,14 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         IsPlaying = false;
     }
 
+    private void OnMediaFrameChanged(object? sender, EventArgs e)
+    {
+        VideoFrameVersion++;
+        OnPropertyChanged(nameof(VideoFrameVersion));
+        OnPropertyChanged(nameof(VideoFrame));
+        OnPropertyChanged(nameof(IsAudioPlaceholderVisible));
+    }
+
     private async Task SaveToAsync(string path, SubtitleFormat? format = null)
     {
         try
@@ -1105,7 +1415,7 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
                 .ToArray();
             var actual = format ?? SubtitleFormats.FromExtension(path);
             var content = SubtitleDocument.Serialize(
-                cues, actual, Path.GetFileNameWithoutExtension(path), new SubtitleStyle());
+                cues, actual, Path.GetFileNameWithoutExtension(path), _settings.Current.AssStyle.ToSubtitleStyle());
             await File.WriteAllTextAsync(path, content);
             _filePath = path;
             FileName = Path.GetFileName(path);
@@ -1114,7 +1424,7 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            ErrorMessage = $"保存字幕失败：{ex.Message}";
+            ErrorMessage = string.Format(_localization.Get("Error.SaveSubtitle"), ex.Message);
         }
     }
 

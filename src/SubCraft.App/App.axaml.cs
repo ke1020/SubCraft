@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,17 +22,30 @@ public partial class App : Application
             var services = new ServiceCollection();
             services.AddSingleton<IAppSettingsStore, JsonSettingsStore>();
             services.AddSingleton<IThemeService, ThemeService>();
+            services.AddSingleton<ILocalizationService, LocalizationService>();
+            services.AddSingleton<IEditionService, EditionService>();
+            services.AddSingleton<IUpdateService, UpdateService>();
+            services.AddSingleton<ILinkLauncher, LinkLauncher>();
             services.AddSingleton<IFileDialogService, FileDialogService>();
-            services.AddSingleton<IAudioPlaybackFactory, AudioPlaybackFactory>();
+            services.AddSingleton<IMediaPlaybackFactory, MediaPlaybackFactory>();
             services.AddTransient<SubtitleEditorViewModel>();
             services.AddTransient<SubtitleEditorWindow>();
 
             _services = services.BuildServiceProvider();
             _services.GetRequiredService<IThemeService>().Apply();
 
+            var settingsStore = _services.GetRequiredService<IAppSettingsStore>();
+            var localization = _services.GetRequiredService<ILocalizationService>();
+            localization.Initialize(settingsStore.Current.Language);
+
+            if (Resources is ResourceDictionary resources)
+            {
+                resources["Loc"] = new LocalizeConverter(localization);
+            }
+
             var viewModel = _services.GetRequiredService<SubtitleEditorViewModel>();
             var window = _services.GetRequiredService<SubtitleEditorWindow>();
-            window.SettingsStore = _services.GetRequiredService<IAppSettingsStore>();
+            window.SettingsStore = settingsStore;
             window.DataContext = viewModel;
             desktop.MainWindow = window;
             desktop.Exit += (_, _) => _services?.Dispose();

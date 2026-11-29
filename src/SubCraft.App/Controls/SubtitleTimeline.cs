@@ -57,6 +57,7 @@ public sealed class SubtitleTimeline : Control
     private bool _scrollDragging;
     private double _scrollOriginX;
     private int? _hoverCueId;
+    private readonly Dictionary<string, (double Width, double Height, FormattedText Text)> _labelCache = [];
 
     public SubtitleTimeline()
     {
@@ -284,20 +285,37 @@ public sealed class SubtitleTimeline : Control
                 continue;
             }
 
-            var label = cue.Text.Replace('\n', ' ').Trim();
-            if (label.Length > 34)
+            var maxWidth = Math.Max(0, rect.Width - 18);
+            var maxHeight = Math.Max(0, rect.Height - 2);
+
+            if (!_labelCache.TryGetValue(cue.Text, out var cached)
+                || Math.Abs(cached.Width - maxWidth) > 0.5
+                || Math.Abs(cached.Height - maxHeight) > 0.5)
             {
-                label = label[..34] + "…";
+                var label = cue.Text.Replace('\n', ' ').Trim();
+                if (label.Length > 34)
+                {
+                    label = label[..34] + "…";
+                }
+
+                var formatted = new FormattedText(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+                    Typeface.Default, 10.5, Brushes.White)
+                {
+                    MaxTextWidth = maxWidth,
+                    MaxTextHeight = maxHeight,
+                    Trimming = TextTrimming.CharacterEllipsis
+                };
+
+                if (_labelCache.Count > 400)
+                {
+                    _labelCache.Clear();
+                }
+
+                cached = (maxWidth, maxHeight, formatted);
+                _labelCache[cue.Text] = cached;
             }
 
-            var text = new FormattedText(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-                Typeface.Default, 10.5, Brushes.White)
-            {
-                MaxTextWidth = Math.Max(0, rect.Width - 18),
-                MaxTextHeight = Math.Max(0, rect.Height - 2),
-                Trimming = TextTrimming.CharacterEllipsis
-            };
-            context.DrawText(text, new Point(rect.X + 9, rect.Y + 3));
+            context.DrawText(cached.Text, new Point(rect.X + 9, rect.Y + 3));
         }
     }
 

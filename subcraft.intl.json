@@ -1,0 +1,10 @@
+{
+  "edition": "intl",
+  "name": "SubCraft",
+  "version": "0.1.0",
+  "defaultLanguage": "en-US",
+  "website": "https://www.xkapp.dev",
+  "github": "https://github.com/ke1020/SubCraft",
+  "gitee": "https://gitee.com/xkpro/sub-craft",
+  "updateApi": "https://apps.koudingke.cn/apps/sub-craft/update.json"
+}

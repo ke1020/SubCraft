@@ -1,10 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <EnableVideo Condition="'$(EnableVideo)' == ''">true</EnableVideo>
+    <Edition Condition="'$(Edition)' == ''">cn</Edition>
     <OutputType>WinExe</OutputType>
     <RootNamespace>SubCraft</RootNamespace>
     <AssemblyName>SubCraft</AssemblyName>
-    <Version>1.0.0</Version>
+    <AssemblyName Condition="'$(EnableVideo)' == 'false'">SubCraft.Audio</AssemblyName>
+    <Version>0.1.0</Version>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefineConstants Condition="'$(EnableVideo)' == 'false'">$(DefineConstants);AUDIO_ONLY</DefineConstants>
+    <OutputPath Condition="'$(EnableVideo)' == 'false' and '$(Edition)' == 'intl'">bin\intl-audio\$(Configuration)\</OutputPath>
+    <OutputPath Condition="'$(EnableVideo)' == 'false' and '$(Edition)' != 'intl'">bin\audio\$(Configuration)\</OutputPath>
+    <OutputPath Condition="'$(EnableVideo)' != 'false' and '$(Edition)' == 'intl'">bin\intl\$(Configuration)\</OutputPath>
   </PropertyGroup>
 
   <ItemGroup>
@@ -18,7 +26,21 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
   </ItemGroup>
 
+  <ItemGroup Condition="'$(EnableVideo)' != 'false'">
+    <PackageReference Include="LibVLCSharp" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(EnableVideo)' == 'false'">
+    <Compile Remove="Services\LibVlcMediaPlayback.cs" />
+    <Compile Remove="Services\LibVlcRuntimeLocator.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\SubCraft.Core\SubCraft.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\subcraft.$(Edition).json" Link="subcraft.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Assets\Lang\*.json" Link="lang\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

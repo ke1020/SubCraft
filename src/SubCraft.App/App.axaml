@@ -30,6 +30,8 @@
           <SolidColorBrush x:Key="ScrollThumbBrush" Color="#39415A" />
           <SolidColorBrush x:Key="BlockBrush" Color="#6D8BFF" />
           <SolidColorBrush x:Key="PlayheadBrush" Color="#FF5C7A" />
+          <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#171B25" />
+          <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#242A38" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Light">
           <SolidColorBrush x:Key="BgAppBrush" Color="#F4F6FB" />
@@ -54,6 +56,8 @@
           <SolidColorBrush x:Key="ScrollThumbBrush" Color="#C6D0E4" />
           <SolidColorBrush x:Key="BlockBrush" Color="#4B6BFF" />
           <SolidColorBrush x:Key="PlayheadBrush" Color="#E5405A" />
+          <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#DDE3EE" />
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
 
@@ -551,6 +555,38 @@
     <Style Selector="ComboBox.speed /template/ Border#Background">
       <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
       <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <Style Selector="ComboBox.field">
+      <Setter Property="Height" Value="26" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="6,0" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="ComboBox.field /template/ Border#Background">
+      <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+
+    <Style Selector="ComboBoxItem">
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="8,5" />
+      <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BgPanel3Brush}" />
+    </Style>
+    <Style Selector="ComboBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
     </Style>
 
     <Style Selector="ListBox.cue-list">
