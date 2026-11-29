@@ -3,6 +3,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.VisualTree;
 using SubCraft.Core;
 
 namespace SubCraft.Controls;
@@ -58,6 +60,12 @@ public sealed class SubtitleTimeline : Control
     private double _scrollOriginX;
     private int? _hoverCueId;
     private readonly Dictionary<string, (double Width, double Height, FormattedText Text)> _labelCache = [];
+    private readonly Cursor _crossCursor = new(StandardCursorType.Cross);
+    private readonly Cursor _resizeCursor = new(StandardCursorType.SizeWestEast);
+    private readonly Cursor _arrowCursor = new(StandardCursorType.Arrow);
+    private Cursor? _handCursor;
+    private Cursor? _grabbingCursor;
+    private TopLevel? _cursorTopLevel;
 
     public SubtitleTimeline()
     {
@@ -76,6 +84,7 @@ public sealed class SubtitleTimeline : Control
         {
             app.PropertyChanged += OnApplicationPropertyChanged;
         }
+
     }
 
     public IReadOnlyList<TimelineCueSnapshot>? Cues
@@ -388,6 +397,7 @@ public sealed class SubtitleTimeline : Control
         if (point.Y < TrackTop)
         {
             _scrubbing = true;
+            Cursor = GrabbingCursor;
             ScrubStarted?.Invoke(this, EventArgs.Empty);
             SeekRequested?.Invoke(this, TimeAt(point.X));
             e.Handled = true;
@@ -418,12 +428,13 @@ public sealed class SubtitleTimeline : Control
             _dragOriginX = point.X;
             _dragStart = cue.Start;
             _dragEnd = cue.End;
-            Cursor = new Cursor(StandardCursorType.SizeWestEast);
+            Cursor = _dragMode == 0 ? GrabbingCursor : _resizeCursor;
             e.Handled = true;
             return;
         }
 
         _scrubbing = true;
+        Cursor = GrabbingCursor;
         ScrubStarted?.Invoke(this, EventArgs.Empty);
         SeekRequested?.Invoke(this, TimeAt(point.X));
         e.Handled = true;
@@ -615,15 +626,11 @@ public sealed class SubtitleTimeline : Control
 
         if (hit is not null)
         {
-            Cursor = IsOnEdge(point, hit, width)
-                ? new Cursor(StandardCursorType.SizeWestEast)
-                : new Cursor(StandardCursorType.Cross);
+            Cursor = IsOnEdge(point, hit, width) ? _resizeCursor : HandCursor;
         }
         else
         {
-            Cursor = point.Y < TrackTop
-                ? new Cursor(StandardCursorType.Hand)
-                : new Cursor(StandardCursorType.Cross);
+            Cursor = point.Y < TrackTop ? HandCursor : _crossCursor;
         }
     }
 
@@ -658,7 +665,7 @@ public sealed class SubtitleTimeline : Control
         if (_dragCue is null && !_scrubbing && !_scrollDragging)
         {
             SetHoverCue(null);
-            Cursor = new Cursor(StandardCursorType.Arrow);
+            Cursor = _arrowCursor;
         }
     }
 
@@ -796,6 +803,109 @@ public sealed class SubtitleTimeline : Control
         return step < 1
             ? string.Create(CultureInfo.InvariantCulture, $"{minutes}:{seconds:00.0}")
             : string.Create(CultureInfo.InvariantCulture, $"{minutes}:{(int)seconds:00}");
+    }
+
+    /// <summary>悬停光标：取自 Assets/icons/hand-left.svg；绘制失败时回退为系统手形光标。</summary>
+    private Cursor HandCursor => _handCursor ??= CreateHandCursor();
+
+    /// <summary>抓取光标：取自 Assets/icons/hand-grab.svg；绘制失败时回退为系统手形光标。</summary>
+    private Cursor GrabbingCursor => _grabbingCursor ??= CreateGrabbingCursor();
+
+    private const double CursorBoxSize = 18;
+    private const double HandCursorBoxSize = CursorBoxSize + 2;
+    private const double CursorPadding = 2;
+    private const double CursorOutlineWidth = 0.5;
+
+    private const string HandCursorPath =
+        "M902.351206 330.198725c-30.71616-22.3972-69.879265-6.3992-81.077865 28.796401l-53.113361 130.991626c-5.631296 12.7984-16.829896 19.1976-28.028496 19.1976-19.581552 0-33.595801-19.1976-27.964505-41.594801l47.546057-262.111236c5.567304-35.195601-11.1986-67.191601-41.978753-76.726409-30.71616-6.3992-58.744657 12.7984-67.127609 47.994001l-53.113361 242.913636c-2.815648 15.998-14.014248 25.5968-28.028496 25.5968h-2.751656c-16.829896 0-30.780152-15.998-30.780153-35.195601V131.951506c0-31.996-19.581552-60.792401-44.7944-67.191601-36.347457-6.3992-67.127609 25.5968-67.127609 63.992001v284.508436c0 19.1976-13.950256 35.195601-30.716161 35.195601H390.415198c-14.014248 0-25.212848-9.5988-27.964504-25.5968l-50.361705-242.977628c-8.382952-38.395201-44.794401-60.728409-75.510561-44.794401-28.028496 9.5988-39.227097 44.794401-33.595801 76.790401l69.943257 361.234846c5.567304 25.5968-19.581552 47.994001-41.978752 35.195601L119.089114 525.182352c-22.3972-15.998-50.361705-12.7984-69.943257 9.5988-22.3972 25.5968-22.3972 67.191601 0 92.72441l288.15598 332.502437c33.595801 41.594801 83.957505 63.928009 137.070866 63.928009h117.489314c81.141857 0 131.503562-63.992001 165.099363-153.452818l165.03537-457.222848c11.134608-28.7964 2.751656-63.928009-19.581552-83.125609z";
+
+    private const string GrabbingCursorPath =
+        "M354.986667 379.221333c0-33.962667 28.672-61.44 64.170666-61.44 15.815111 0 30.492444 5.461333 41.642667 14.677334C467.399111 304.355556 493.511111 284.444444 523.491556 284.444444c30.72 0 56.32 20.536889 62.748444 48.014223a65.991111 65.991111 0 0 1 41.642667-14.677334c35.498667 0 64.227556 27.477333 64.227555 61.44v20.138667c11.377778-8.817778 25.429333-13.653333 40.106667-13.425778 35.498667 0 64 27.477333 64.227555 61.44v4.152889c0 100.010667-17.066667 185.173333-49.095111 246.784-13.653333 25.998222-29.809778 47.616-48.014222 63.544889-26.282667 23.04-56.092444 34.588444-88.746667 34.588444H434.631111a79.872 79.872 0 0 1-19.456-4.608 159.857778 159.857778 0 0 1-33.962667-18.887111 255.374222 255.374222 0 0 1-46.08-44.032 482.474667 482.474667 0 0 1-54.328888-83.854222C245.76 577.763556 228.465778 525.141333 227.555556 484.238222c-0.853333-51.541333 25.031111-76.288 46.933333-88.234666a90.453333 90.453333 0 0 1 28.501333-8.419556c13.824-2.275556 26.510222-2.275556 37.717334-0.170667 0 0 12.288 6.883556 14.222222-8.192z";
+
+    private static readonly IBrush CursorFillBrush = new SolidColorBrush(Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
+    private static readonly IBrush CursorOutlineBrush = new SolidColorBrush(Color.FromArgb(0xE6, 0x1B, 0x1F, 0x27));
+
+    private Cursor CreateHandCursor()
+    {
+        var scaling = GetCursorScaling();
+        return CreateIconCursor(HandCursorPath, HandCursorBoxSize, scaling, new PixelPoint(
+            (int)Math.Round(HandCursorBoxSize / 2 * scaling),
+            (int)Math.Round(HandCursorBoxSize / 2 * scaling)));
+    }
+
+    private Cursor CreateGrabbingCursor()
+    {
+        var scaling = GetCursorScaling();
+        return CreateIconCursor(GrabbingCursorPath, CursorBoxSize, scaling, new PixelPoint(
+            (int)Math.Round(CursorBoxSize / 2 * scaling),
+            (int)Math.Round(CursorBoxSize / 2 * scaling)));
+    }
+
+    private double GetCursorScaling()
+    {
+        var scaling = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
+        return scaling > 0 ? scaling : 1;
+    }
+
+    private static Cursor CreateIconCursor(string path, double boxSize, double scaling, PixelPoint hotSpot)
+    {
+        try
+        {
+            var geometry = Geometry.Parse(path);
+            if (geometry is PathGeometry pathGeometry)
+            {
+                pathGeometry.FillRule = FillRule.NonZero;
+            }
+
+            var bounds = geometry.Bounds;
+            var inner = boxSize - CursorPadding * 2;
+            var scale = Math.Min(inner / bounds.Width, inner / bounds.Height);
+            var offsetX = (boxSize - bounds.Width * scale) / 2 - bounds.X * scale;
+            var offsetY = (boxSize - bounds.Height * scale) / 2 - bounds.Y * scale;
+            var pixel = Math.Max(8, (int)Math.Round(boxSize * scaling));
+
+            var bitmap = new RenderTargetBitmap(new PixelSize(pixel, pixel), new Vector(96 * scaling, 96 * scaling));
+            using (var context = bitmap.CreateDrawingContext())
+            using (context.PushTransform(
+                       Matrix.CreateScale(scale, scale) *
+                       Matrix.CreateTranslation(offsetX, offsetY)))
+            {
+                context.DrawGeometry(CursorFillBrush, new Pen(CursorOutlineBrush, CursorOutlineWidth / scale), geometry);
+            }
+
+            return new Cursor(bitmap, hotSpot);
+        }
+        catch
+        {
+            return new Cursor(StandardCursorType.Hand);
+        }
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _cursorTopLevel = TopLevel.GetTopLevel(this);
+        if (_cursorTopLevel is not null)
+        {
+            _cursorTopLevel.ScalingChanged += OnScalingChanged;
+        }
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (_cursorTopLevel is not null)
+        {
+            _cursorTopLevel.ScalingChanged -= OnScalingChanged;
+            _cursorTopLevel = null;
+        }
+
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void OnScalingChanged(object? sender, EventArgs e)
+    {
+        _handCursor = null;
+        _grabbingCursor = null;
     }
 
     private IBrush ResolveBrush(string key, string fallback)
