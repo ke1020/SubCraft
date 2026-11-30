@@ -138,6 +138,11 @@ internal sealed class LibVlcMediaPlayback : IMediaPlayback
         }
 
         CancelFrameRefresh();
+        if (_player.State is VLCState.Ended or VLCState.Error)
+        {
+            _player.Stop();
+        }
+
         _player.Play();
         _timer.Start();
     }
@@ -162,7 +167,14 @@ internal sealed class LibVlcMediaPlayback : IMediaPlayback
             return;
         }
 
+        var mediaDurationMs = _duration > TimeSpan.Zero
+            ? (long)_duration.TotalMilliseconds
+            : Math.Max(0L, _player.Length);
         var milliseconds = (long)Math.Max(0, position.TotalMilliseconds);
+        if (mediaDurationMs > 0)
+        {
+            milliseconds = Math.Min(milliseconds, Math.Max(0L, mediaDurationMs - 1));
+        }
 
         if (_player.IsPlaying || !_hasVideo)
         {

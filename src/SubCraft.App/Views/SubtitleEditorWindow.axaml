@@ -29,6 +29,7 @@
     <KeyBinding Gesture="Ctrl+T" Command="{Binding ToggleTimelineCommand}" />
   </views:ChromeWindow.KeyBindings>
 
+
   <Border x:Name="PART_RootFrame"
           Background="{DynamicResource BgAppBrush}"
 
@@ -39,6 +40,7 @@
       <!-- ==================== 自绘标题栏 ==================== -->
       <Border x:Name="PART_TitleBar"
               Grid.Row="0"
+
               Background="{DynamicResource BgPanelBrush}"
               BorderBrush="{DynamicResource StrokeBrush}"
               BorderThickness="0,0,0,1"
@@ -153,7 +155,7 @@
                       <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center"
                             ToolTip.Tip="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=Settings.PreserveLineBreaksTip}">
                         <TextBlock Text="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=Settings.PreserveLineBreaks}" FontSize="{StaticResource FontSizeCaption}"
-                                   Foreground="{DynamicResource TextDimBrush}" VerticalAlignment="Center" />
+                                   Foreground="{DynamicResource TextDimBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
                         <ToggleSwitch Grid.Column="1" OnContent="" OffContent=""
                                       AutomationProperties.Name="PreserveLineBreaksToggle"
                                       IsChecked="{Binding PreserveLineBreaks, Mode=TwoWay}" />
@@ -197,17 +199,17 @@
                       <Border Height="1" Background="{DynamicResource StrokeBrush}" />
 
                       <StackPanel Spacing="8">
-                        <Grid ColumnDefinitions="*,Auto">
+                        <Grid ColumnDefinitions="*,Auto" Margin="0">
                           <TextBlock Text="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=Ass.Section}"
                                      FontSize="{StaticResource FontSizeCaption}"
-                                     Foreground="{DynamicResource TextDimBrush}" VerticalAlignment="Center" />
+                                     Foreground="{DynamicResource TextDimBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
                           <Button Grid.Column="1" Classes="tool sm" AutomationProperties.Name="ResetAssStyle"
                                   Command="{Binding ResetAssStyleCommand}">
                             <TextBlock Text="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=Ass.Reset}" />
                           </Button>
                         </Grid>
 
-                        <Grid ColumnDefinitions="58,*" VerticalAlignment="Center">
+                        <Grid ColumnDefinitions="96,*" VerticalAlignment="Center" Margin="0">
                           <TextBlock Text="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=Ass.Font}"
                                      FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource TextDimBrush}" VerticalAlignment="Center" />
                           <Grid Grid.Column="1">
@@ -255,7 +257,7 @@
                           </Grid>
                         </Grid>
 
-                        <Grid ColumnDefinitions="58,*,34" VerticalAlignment="Center">
+                        <Grid ColumnDefinitions="96,*,34" VerticalAlignment="Center" Margin="0">
                           <TextBlock Text="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=Ass.FontSize}"
                                      FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource TextDimBrush}" VerticalAlignment="Center" />
                           <Slider Grid.Column="1" Classes="zoom-axis" Minimum="24" Maximum="96" TickFrequency="1"
@@ -265,7 +267,7 @@
                                      Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                         </Grid>
 
-                        <Grid ColumnDefinitions="58,*" VerticalAlignment="Center">
+                        <Grid ColumnDefinitions="96,*" VerticalAlignment="Center" Margin="0">
                           <TextBlock Text="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=Ass.Scheme}"
                                      FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource TextDimBrush}" VerticalAlignment="Center" />
                           <ComboBox Grid.Column="1" Classes="field"
@@ -283,7 +285,7 @@
                           </ComboBox>
                         </Grid>
 
-                        <Grid ColumnDefinitions="58,*,34" VerticalAlignment="Center">
+                        <Grid ColumnDefinitions="96,*,34" VerticalAlignment="Center" Margin="0">
                           <TextBlock Text="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=Ass.OutlineWidth}"
                                      FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource TextDimBrush}" VerticalAlignment="Center" />
                           <Slider Grid.Column="1" Classes="zoom-axis" Minimum="0" Maximum="8" TickFrequency="0.5"
@@ -293,7 +295,7 @@
                                      Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                         </Grid>
 
-                        <Grid ColumnDefinitions="58,*,34" VerticalAlignment="Center">
+                        <Grid ColumnDefinitions="96,*,34" VerticalAlignment="Center" Margin="0">
                           <TextBlock Text="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=Ass.Shadow}"
                                      FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource TextDimBrush}" VerticalAlignment="Center" />
                           <Slider Grid.Column="1" Classes="zoom-axis" Minimum="0" Maximum="10" TickFrequency="0.5"
@@ -303,7 +305,7 @@
                                      Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                         </Grid>
 
-                        <Grid ColumnDefinitions="58,*,34" VerticalAlignment="Center">
+                        <Grid ColumnDefinitions="96,*,34" VerticalAlignment="Center" Margin="0">
                           <TextBlock Text="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=Ass.Margin}"
                                      FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource TextDimBrush}" VerticalAlignment="Center" />
                           <Slider Grid.Column="1" Classes="zoom-axis" Minimum="0" Maximum="200" TickFrequency="4"
@@ -313,7 +315,7 @@
                                      Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                         </Grid>
 
-                        <Grid ColumnDefinitions="58,*" VerticalAlignment="Center">
+                        <Grid ColumnDefinitions="96,*" VerticalAlignment="Center" Margin="0">
                           <TextBlock Text="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=Ass.Alignment}"
                                      FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource TextDimBrush}" VerticalAlignment="Center" />
                           <ComboBox Grid.Column="1" Classes="field"
@@ -327,7 +329,7 @@
                           </ComboBox>
                         </Grid>
 
-                        <Grid ColumnDefinitions="58,*" VerticalAlignment="Center">
+                        <Grid ColumnDefinitions="96,*" VerticalAlignment="Center" Margin="0">
                           <TextBlock Text="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=Ass.Bold}"
                                      FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource TextDimBrush}" VerticalAlignment="Center" />
                           <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" HorizontalAlignment="Right"
@@ -412,7 +414,7 @@
       </Border>
 
       <!-- ==================== 编辑器 ==================== -->
-      <Grid Grid.Row="1" Margin="12" RowDefinitions="Auto,*,Auto,Auto">
+      <Grid x:Name="PART_EditorRoot" Grid.Row="1" Margin="12" RowDefinitions="Auto,*,Auto,Auto">
 
         <!-- 错误条 -->
         <Border Grid.Row="0" Margin="0,0,0,10" Padding="10,7" CornerRadius="8"
@@ -453,6 +455,7 @@
                              Foreground="{DynamicResource TextMutedBrush}"
                              HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
                 </StackPanel>
+
               </Panel>
             </Border>
 
@@ -469,7 +472,7 @@
                            FontFamily="{StaticResource FontFamilyMono}"
                            FontSize="{StaticResource FontSizeCaption}"
                            Foreground="{DynamicResource TextMutedBrush}" />
-                <Slider Grid.Column="2" x:Name="SeekSlider" Minimum="0" Maximum="{Binding Duration}"
+                <Slider Grid.Column="2" x:Name="SeekSlider" Minimum="0" Maximum="{Binding PlaybackDuration}"
                         Value="{Binding Position, Mode=TwoWay}" VerticalAlignment="Center" />
                 <ComboBox Grid.Column="3" Classes="speed" ItemsSource="{Binding Speeds}"
                           SelectedItem="{Binding SelectedSpeed, Mode=TwoWay}">
@@ -646,6 +649,7 @@
                                   Cues="{Binding TimelineCues}" />
           </Grid>
         </Border>
+
       </Grid>
 
       <Border Grid.Row="0" Grid.RowSpan="2"
@@ -653,6 +657,24 @@
               BorderThickness="1"
               CornerRadius="{Binding ElementName=PART_RootFrame, Path=CornerRadius}"
               IsHitTestVisible="False" />
+
+      <!-- 拖入文件时覆盖整个应用（含标题栏与时间轴）的高亮层 -->
+      <Border Grid.Row="0" Grid.RowSpan="2"
+              IsVisible="{Binding IsDragOver}"
+              Background="#402F80ED"
+              BorderBrush="{DynamicResource AccentBrush}"
+              BorderThickness="2"
+              Margin="5"
+              CornerRadius="10"
+              IsHitTestVisible="False">
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+          <c:Icon Symbol="ArrowDownload" Classes="empty-icon" />
+          <TextBlock Text="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=Drop.ReleaseHint}"
+                     FontSize="{StaticResource FontSizeSubtitle}" FontWeight="SemiBold"
+                     Foreground="{DynamicResource TextPrimaryBrush}"
+                     HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
     </Grid>
   </Border>
 </views:ChromeWindow>

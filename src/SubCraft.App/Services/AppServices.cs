@@ -409,7 +409,17 @@ internal sealed class AudioPlayback : IMediaPlayback
         Dispatcher.UIThread.Post(() => PositionChanged?.Invoke(this, position));
     }
 
-    private static TimeSpan Clamp(TimeSpan value) => value < TimeSpan.Zero ? TimeSpan.Zero : value;
+    private TimeSpan Clamp(TimeSpan value)
+    {
+        if (value < TimeSpan.Zero)
+        {
+            return TimeSpan.Zero;
+        }
+
+        return _reader is { } reader && reader.TotalTime > TimeSpan.Zero && value > reader.TotalTime
+            ? reader.TotalTime
+            : value;
+    }
 
     private void Release()
     {

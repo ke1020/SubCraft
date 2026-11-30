@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using SubCraft.Services;
@@ -50,6 +51,86 @@ public partial class SubtitleEditorWindow : ChromeWindow
 
         // ListBox 自己会把 PointerPressed 标记为已处理，这里必须带上 handledEventsToo 才收得到
         AssFontList.AddHandler(PointerPressedEvent, OnAssFontListPointerPressed, RoutingStrategies.Bubble, handledEventsToo: true);
+
+        HookDragDrop();
+    }
+
+    private void HookDragDrop()
+    {
+        DragDrop.SetAllowDrop(this, true);
+        DragDrop.AddDragOverHandler(this, OnWindowDragOver);
+        DragDrop.AddDragLeaveHandler(this, OnWindowDragLeave);
+        DragDrop.AddDropHandler(this, OnWindowDrop);
+    }
+
+    private static IReadOnlyList<string> GetDroppedPaths(DragEventArgs e)
+    {
+        if (!e.DataTransfer.Contains(DataFormat.File))
+        {
+            return [];
+        }
+
+        if (e.DataTransfer.TryGetFiles() is not { } files)
+        {
+            return [];
+        }
+
+        var paths = new List<string>();
+        foreach (var item in files)
+        {
+            if (item.TryGetLocalPath() is { } path)
+            {
+                paths.Add(path);
+            }
+        }
+
+        return paths;
+    }
+
+    private void OnWindowDragOver(object? sender, DragEventArgs e)
+    {
+        var canAccept = _viewModel is not null && _viewModel.CanAcceptDrop(GetDroppedPaths(e));
+        if (_viewModel is not null)
+        {
+            _viewModel.IsDragOver = canAccept;
+        }
+
+        e.DragEffects = canAccept ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private void OnWindowDragLeave(object? sender, DragEventArgs e)
+    {
+        if (_viewModel is not null)
+        {
+            _viewModel.IsDragOver = false;
+        }
+    }
+
+    private async void OnWindowDrop(object? sender, DragEventArgs e)
+    {
+        e.Handled = true;
+        if (_viewModel is not { } viewModel)
+        {
+            return;
+        }
+
+        var paths = GetDroppedPaths(e);
+        viewModel.IsDragOver = false;
+        if (paths.Count == 0 || !viewModel.CanAcceptDrop(paths))
+        {
+            return;
+        }
+
+        e.DragEffects = DragDropEffects.Copy;
+        try
+        {
+            await viewModel.HandleDroppedFilesAsync(paths);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            viewModel.ErrorMessage = ex.Message;
+        }
     }
 
     protected override void OnDataContextChanged(EventArgs e)
@@ -63,6 +144,7 @@ public partial class SubtitleEditorWindow : ChromeWindow
         if (_viewModel is not null)
         {
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+            ApplyDragBlur(_viewModel.IsDragOver);
         }
 
         base.OnDataContextChanged(e);
@@ -151,19 +233,42 @@ public partial class SubtitleEditorWindow : ChromeWindow
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(SubtitleEditorViewModel.IsPlaying) || _viewModel is null)
+        if (_viewModel is null)
         {
             return;
         }
 
-        if (_viewModel.IsPlaying)
+        switch (e.PropertyName)
         {
-            _lastTick = DateTime.UtcNow;
-            _playTimer.Start();
+            case nameof(SubtitleEditorViewModel.IsPlaying):
+                if (_viewModel.IsPlaying)
+                {
+                    _lastTick = DateTime.UtcNow;
+                    _playTimer.Start();
+                }
+                else
+                {
+                    _playTimer.Stop();
+                }
+
+                break;
+            case nameof(SubtitleEditorViewModel.IsDragOver):
+                ApplyDragBlur(_viewModel.IsDragOver);
+                break;
         }
-        else
+    }
+
+    /// <summary>拖拽期间对标题栏与编辑器背景做轻度模糊，模拟 css blur。</summary>
+    private void ApplyDragBlur(bool enabled)
+    {
+        if (this.FindControl<Control>("PART_TitleBar") is { } titleBar)
         {
-            _playTimer.Stop();
+            titleBar.Effect = enabled ? new BlurEffect { Radius = 12 } : null;
+        }
+
+        if (this.FindControl<Control>("PART_EditorRoot") is { } editorRoot)
+        {
+            editorRoot.Effect = enabled ? new BlurEffect { Radius = 12 } : null;
         }
     }
 

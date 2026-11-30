@@ -591,6 +591,9 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
     private bool _isAudioLoading;
 
     [ObservableProperty]
+    private bool _isDragOver;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PositionText))]
     [NotifyPropertyChangedFor(nameof(CurrentSubtitleText))]
     private double _position;
@@ -663,6 +666,12 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
     private string _settingsStatus = string.Empty;
 
     public string WindowTitle => $"{FileName}{(IsDirty ? " *" : string.Empty)} - SubCraft";
+
+    /// <summary>可播放时长上限：已载入媒体时不超过媒体真实时长，避免 seek 越界导致播放异常。</summary>
+    public double PlaybackDuration =>
+        _audio is { IsLoaded: true } && _audio.Duration > TimeSpan.Zero
+            ? Math.Min(Duration, _audio.Duration.TotalSeconds)
+            : Duration;
 
     public string PositionText => $"{SubtitleTime.Format(Position)} / {SubtitleTime.Format(Duration)}";
 
@@ -773,6 +782,36 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         if (path is not null)
         {
             await LoadMediaAsync(path);
+        }
+    }
+
+    private static readonly HashSet<string> MediaExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".mp4", ".mkv", ".mov", ".avi", ".webm",
+        ".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg"
+    };
+
+    private static bool IsMediaFile(string path)
+        => MediaExtensions.Contains(Path.GetExtension(path));
+
+    /// <summary>拖入的文件里是否至少有一个可以载入（字幕或媒体）。</summary>
+    public bool CanAcceptDrop(IReadOnlyList<string> paths)
+        => paths.Any(path => SubtitleFormats.Supports(path) || IsMediaFile(path));
+
+    /// <summary>处理拖入窗口的文件：字幕载入到列表，媒体载入到播放器。</summary>
+    public async Task HandleDroppedFilesAsync(IReadOnlyList<string> paths)
+    {
+        var subtitle = paths.FirstOrDefault(path => SubtitleFormats.Supports(path));
+        var media = paths.FirstOrDefault(IsMediaFile);
+
+        if (subtitle is not null)
+        {
+            await LoadAsync(subtitle);
+        }
+
+        if (media is not null)
+        {
+            await LoadMediaAsync(media);
         }
     }
 
@@ -1092,7 +1131,7 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
     public void Seek(double seconds)
     {
         _suppressAudioPosition = false;
-        Position = Math.Clamp(seconds, 0, Duration);
+        Position = Math.Clamp(seconds, 0, PlaybackDuration);
         _audio?.Seek(TimeSpan.FromSeconds(Position));
     }
 
@@ -1223,7 +1262,7 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
                 Position = _audio.Position.TotalSeconds;
             }
 
-            if (!_audio.IsPlaying && Position >= Duration - 0.05)
+            if (!_audio.IsPlaying && Position >= PlaybackDuration - 0.05)
             {
                 IsPlaying = false;
             }
@@ -1442,7 +1481,7 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
     private void Play()
     {
         _suppressAudioPosition = false;
-        if (Position >= Duration - 0.01)
+        if (Position >= PlaybackDuration - 0.01)
         {
             Position = 0;
             _audio?.Seek(TimeSpan.Zero);
@@ -1480,14 +1519,14 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         }
 
         IsPlaying = false;
-        Position = Math.Clamp(position, 0, Duration);
+        Position = Math.Clamp(position, 0, PlaybackDuration);
     }
 
     private void OnAudioPositionChanged(object? sender, TimeSpan position)
     {
         if (!_scrubbing && !_suppressAudioPosition)
         {
-            Position = Math.Clamp(position.TotalSeconds, 0, Duration);
+            Position = Math.Clamp(position.TotalSeconds, 0, PlaybackDuration);
         }
     }
 
@@ -1600,6 +1639,7 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
 
         OnPropertyChanged(nameof(ZoomText));
         OnPropertyChanged(nameof(ZoomPercent));
+        OnPropertyChanged(nameof(PlaybackDuration));
     }
 
     private void UpdateLayoutMetrics()
