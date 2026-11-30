@@ -40,6 +40,7 @@ coverage.*
 .vs/
 .idea/
 .vscode/
+.arts/
 *.swp
 *~
 *.DotSettings.user
