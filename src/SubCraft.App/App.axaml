@@ -13,6 +13,8 @@
           <SolidColorBrush x:Key="BgPanel2Brush" Color="#171B25" />
           <SolidColorBrush x:Key="BgPanel3Brush" Color="#1E2330" />
           <SolidColorBrush x:Key="BgPanel4Brush" Color="#262C3B" />
+          <SolidColorBrush x:Key="HoverWashBrush" Color="#0AFFFFFF" />
+          <SolidColorBrush x:Key="PressedWashBrush" Color="#17FFFFFF" />
           <SolidColorBrush x:Key="StrokeBrush" Color="#242A38" />
           <SolidColorBrush x:Key="StrokeStrongBrush" Color="#39415A" />
           <SolidColorBrush x:Key="TextPrimaryBrush" Color="#E8EBF2" />
@@ -40,6 +42,8 @@
           <SolidColorBrush x:Key="BgPanel2Brush" Color="#F1F4FA" />
           <SolidColorBrush x:Key="BgPanel3Brush" Color="#E6ECF7" />
           <SolidColorBrush x:Key="BgPanel4Brush" Color="#DBE3F2" />
+          <SolidColorBrush x:Key="HoverWashBrush" Color="#08000000" />
+          <SolidColorBrush x:Key="PressedWashBrush" Color="#12000000" />
           <SolidColorBrush x:Key="StrokeBrush" Color="#DDE3EE" />
           <SolidColorBrush x:Key="StrokeStrongBrush" Color="#C6D0E4" />
           <SolidColorBrush x:Key="TextPrimaryBrush" Color="#1A1F2B" />
@@ -280,10 +284,10 @@
       <Setter Property="Cursor" Value="Hand" />
     </Style>
     <Style Selector="Button.menu-item:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource BgPanel3Brush}" />
+      <Setter Property="Background" Value="{DynamicResource HoverWashBrush}" />
     </Style>
     <Style Selector="Button.menu-item:pressed /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource BgPanel4Brush}" />
+      <Setter Property="Background" Value="{DynamicResource PressedWashBrush}" />
     </Style>
     <Style Selector="Button.menu-item TextBlock.menu-hint">
       <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
@@ -471,11 +475,11 @@
       <Setter Property="Cursor" Value="Hand" />
     </Style>
     <Style Selector="Button.win:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource BgPanel3Brush}" />
+      <Setter Property="Background" Value="{DynamicResource HoverWashBrush}" />
       <Setter Property="TextElement.Foreground" Value="{DynamicResource TextPrimaryBrush}" />
     </Style>
     <Style Selector="Button.win.close:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource BgPanel3Brush}" />
+      <Setter Property="Background" Value="{DynamicResource HoverWashBrush}" />
       <Setter Property="TextElement.Foreground" Value="{DynamicResource TextPrimaryBrush}" />
     </Style>
 
@@ -507,7 +511,7 @@
       <Setter Property="TextElement.Foreground" Value="White" />
     </Style>
     <Style Selector="Button.win:pressed /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource BgPanel4Brush}" />
+      <Setter Property="Background" Value="{DynamicResource PressedWashBrush}" />
     </Style>
 
     <Style Selector="Border.panel">
@@ -695,11 +699,11 @@
       <Setter Property="HorizontalAlignment" Value="Right" />
     </Style>
     <Style Selector="Button.field-drop:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource BgPanel4Brush}" />
+      <Setter Property="Background" Value="{DynamicResource HoverWashBrush}" />
       <Setter Property="TextElement.Foreground" Value="{DynamicResource TextPrimaryBrush}" />
     </Style>
     <Style Selector="Button.field-drop:pressed /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource BgPanel3Brush}" />
+      <Setter Property="Background" Value="{DynamicResource PressedWashBrush}" />
       <Setter Property="TextElement.Foreground" Value="{DynamicResource AccentBrush}" />
     </Style>
     <Style Selector="Border.font-dropdown">
@@ -723,7 +727,7 @@
       <Setter Property="Background" Value="Transparent" />
     </Style>
     <Style Selector="ListBox.font-list ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource BgPanel4Brush}" />
+      <Setter Property="Background" Value="{DynamicResource HoverWashBrush}" />
     </Style>
     <Style Selector="ListBox.font-list ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
