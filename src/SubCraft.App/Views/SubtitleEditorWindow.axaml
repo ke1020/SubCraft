@@ -115,6 +115,36 @@
                 </Button>
               </StackPanel>
             </Border>
+            <Button x:Name="ClearWorkspaceButton" Classes="tool" ToolTip.Tip="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=Toolbar.ClearWorkspaceTip}">
+              <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedRight">
+                  <Border Classes="menu-surface" x:DataType="vm:SubtitleEditorViewModel"
+                          Background="{DynamicResource ConfirmSurfaceBrush}"
+                          BorderBrush="{DynamicResource DangerBorderBrush}" BorderThickness="1"
+                          Padding="12" BoxShadow="0 12 30 0 #59000000">
+                    <StackPanel Width="240" Spacing="10">
+                      <TextBlock Text="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=Toolbar.ClearWorkspaceConfirmText}"
+                                 FontSize="{StaticResource FontSizeCaption}"
+                                 Foreground="{DynamicResource AmberBrush}" TextWrapping="Wrap" />
+                      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                        <Button Classes="tool" Click="OnClearWorkspaceCancelClick"
+                                AutomationProperties.Name="ClearWorkspaceCancel">
+                          <TextBlock Text="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=Common.Cancel}" />
+                        </Button>
+                        <Button Classes="tool primary" Click="OnClearWorkspaceConfirmClick"
+                                AutomationProperties.Name="ClearWorkspaceConfirm">
+                          <TextBlock Text="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=Toolbar.ClearWorkspaceConfirm}" />
+                        </Button>
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
+                </Flyout>
+              </Button.Flyout>
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <c:Icon Symbol="Delete" Classes="icon" />
+                <TextBlock Text="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=Toolbar.ClearWorkspace}" />
+              </StackPanel>
+            </Button>
             <Button Classes="tool icon-only" ToolTip.Tip="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=Settings.ToolTip}" AutomationProperties.Name="OpenSettings">
               <Button.Flyout>
                 <Flyout Placement="BottomEdgeAlignedRight">
@@ -545,6 +575,12 @@
 
               <ListBox Grid.Row="2" Classes="cue-list" ItemsSource="{Binding Cues}"
                        SelectedItem="{Binding SelectedCue, Mode=TwoWay}">
+                <ListBox.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <!-- 每项含三个输入框，缓存长度降到半屏，减少滚动时同时存在的容器数量 -->
+                    <VirtualizingStackPanel CacheLength="0.5" />
+                  </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="vm:SubtitleCueItemViewModel">
                     <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="5">
@@ -646,7 +682,8 @@
                                   ViewSpan="{Binding TimelineViewSpan, Mode=TwoWay}"
                                   SnapEnabled="{Binding SnapEnabled}"
                                   IsPlaying="{Binding IsPlaying}"
-                                  Cues="{Binding TimelineCues}" />
+                                  Cues="{Binding TimelineCues}"
+                                  CuesRevision="{Binding TimelineCuesRevision}" />
           </Grid>
         </Border>
 

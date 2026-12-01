@@ -308,6 +308,15 @@ public partial class SubtitleEditorWindow : ChromeWindow
     private void OnSaveAsAssClick(object? sender, RoutedEventArgs e)
         => _viewModel?.SaveAsCommand.Execute("Ass");
 
+    private void OnClearWorkspaceCancelClick(object? sender, RoutedEventArgs e)
+        => ClearWorkspaceButton.Flyout?.Hide();
+
+    private void OnClearWorkspaceConfirmClick(object? sender, RoutedEventArgs e)
+    {
+        ClearWorkspaceButton.Flyout?.Hide();
+        _viewModel?.ClearWorkspaceCommand.Execute(null);
+    }
+
     private void OnCueTextGotFocus(object? sender, FocusChangedEventArgs e)
     {
         if (_viewModel is null || sender is not Control { DataContext: SubtitleCueItemViewModel cue })

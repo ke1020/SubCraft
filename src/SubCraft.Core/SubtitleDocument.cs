@@ -67,7 +67,18 @@ public static class SubtitleTime
         return TimeSpan.FromMilliseconds(milliseconds).ToString(@"hh\:mm\:ss\.fff", CultureInfo.InvariantCulture);
     }
 
-    public static string Format(double seconds) => Format(TimeSpan.FromSeconds(Math.Max(0, seconds)));
+    public static string Format(double seconds)
+        => FormatMilliseconds((long)Math.Round(Math.Max(0, seconds) * 1000, MidpointRounding.AwayFromZero));
+
+    /// <summary>播放条每帧刷新位置文本，直接按毫秒拆字段拼字符串，省掉 TimeSpan 转换与格式解析。</summary>
+    private static string FormatMilliseconds(long milliseconds)
+    {
+        var hours = milliseconds / 3_600_000 % 24;
+        var minutes = milliseconds / 60_000 % 60;
+        var seconds = milliseconds / 1_000 % 60;
+        return string.Create(CultureInfo.InvariantCulture,
+            $"{hours:00}:{minutes:00}:{seconds:00}.{milliseconds % 1_000:000}");
+    }
 
     public static bool TryParse(string? text, out TimeSpan value)
     {

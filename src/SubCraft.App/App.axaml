@@ -26,6 +26,8 @@
           <SolidColorBrush x:Key="AccentSoftBrush" Color="#246D8BFF" />
           <SolidColorBrush x:Key="DangerBrush" Color="#FF6B81" />
           <SolidColorBrush x:Key="DangerSoftBrush" Color="#2AFF6B81" />
+          <SolidColorBrush x:Key="DangerBorderBrush" Color="#73FF6B81" />
+          <SolidColorBrush x:Key="ConfirmSurfaceBrush" Color="#2A1B20" />
           <SolidColorBrush x:Key="AmberBrush" Color="#FFC861" />
           <SolidColorBrush x:Key="StageBrush" Color="#000000" />
           <SolidColorBrush x:Key="TrackBrush" Color="#171B25" />
@@ -55,6 +57,8 @@
           <SolidColorBrush x:Key="AccentSoftBrush" Color="#1A4B6BFF" />
           <SolidColorBrush x:Key="DangerBrush" Color="#E5405A" />
           <SolidColorBrush x:Key="DangerSoftBrush" Color="#1FE5405A" />
+          <SolidColorBrush x:Key="DangerBorderBrush" Color="#73FF6B81" />
+          <SolidColorBrush x:Key="ConfirmSurfaceBrush" Color="#FCF1F3" />
           <SolidColorBrush x:Key="AmberBrush" Color="#A06A00" />
           <SolidColorBrush x:Key="StageBrush" Color="#000000" />
           <SolidColorBrush x:Key="TrackBrush" Color="#F1F4FA" />

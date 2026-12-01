@@ -1,5 +1,8 @@
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Globalization;
+using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SubCraft.Core;
@@ -11,6 +14,175 @@ public abstract class ViewModelBase : ObservableObject
 {
 }
 
+/// <summary>支持差异同步的集合：只增删变化项，避免整批 Reset 让列表丢失滚动位置。</summary>
+public sealed class RangeObservableCollection<T> : ObservableCollection<T>
+    where T : notnull
+{
+    /// <summary>变化项超过该数量时逐条通知反而不如一次 Reset 划算（载入文件、清空工作区）。</summary>
+    private const int ResetThreshold = 1024;
+
+    public void SyncTo(IReadOnlyList<T> items)
+    {
+        var comparer = EqualityComparer<T>.Default;
+        var oldCount = Items.Count;
+        var newCount = items.Count;
+
+        // 相同的头尾不用动，只需要处理中间那段差异。
+        var prefix = 0;
+        while (prefix < oldCount && prefix < newCount && comparer.Equals(Items[prefix], items[prefix]))
+        {
+            prefix++;
+        }
+
+        var suffix = 0;
+        while (suffix < oldCount - prefix && suffix < newCount - prefix
+               && comparer.Equals(Items[oldCount - 1 - suffix], items[newCount - 1 - suffix]))
+        {
+            suffix++;
+        }
+
+        var oldMiddleEnd = oldCount - suffix;
+        var newMiddleEnd = newCount - suffix;
+        if (prefix == oldMiddleEnd && prefix == newMiddleEnd)
+        {
+            return;
+        }
+
+        // 变化项过多（载入文件、清空工作区）时逐条通知不划算，直接整表替换。
+        if (oldMiddleEnd - prefix + newMiddleEnd - prefix > ResetThreshold)
+        {
+            ReplaceAll(items);
+            return;
+        }
+
+        // 拖动字幕穿过相邻项时中间段只是单项移位，一次移除 + 一次插入即可。
+        if (MoveSingleItem(items, comparer, prefix, oldMiddleEnd, newMiddleEnd))
+        {
+            return;
+        }
+
+        SyncMiddle(items, comparer, prefix, oldMiddleEnd, newMiddleEnd);
+    }
+
+    /// <summary>中间段是否只是首项挪到末尾（或末尾挪到首位）；是则直接移动并返回 true。</summary>
+    private bool MoveSingleItem(
+        IReadOnlyList<T> items,
+        IEqualityComparer<T> comparer,
+        int prefix,
+        int oldMiddleEnd,
+        int newMiddleEnd)
+    {
+        var length = oldMiddleEnd - prefix;
+        if (length < 2 || length != newMiddleEnd - prefix)
+        {
+            return false;
+        }
+
+        var moveFirstToEnd = comparer.Equals(Items[prefix], items[newMiddleEnd - 1]);
+        var moveLastToStart = comparer.Equals(Items[oldMiddleEnd - 1], items[prefix]);
+        if (!moveFirstToEnd && !moveLastToStart)
+        {
+            return false;
+        }
+
+        for (var i = 1; i < length; i++)
+        {
+            var shifted = moveFirstToEnd
+                ? comparer.Equals(Items[prefix + i], items[prefix + i - 1])
+                : comparer.Equals(Items[prefix + i - 1], items[prefix + i]);
+            if (!shifted)
+            {
+                return false;
+            }
+        }
+
+        if (moveFirstToEnd)
+        {
+            RemoveAt(prefix);
+            Insert(newMiddleEnd - 1, items[newMiddleEnd - 1]);
+        }
+        else
+        {
+            RemoveAt(oldMiddleEnd - 1);
+            Insert(prefix, items[prefix]);
+        }
+
+        return true;
+    }
+
+    /// <summary>只增删、移动中间段的差异项，保持列表滚动位置不变。</summary>
+    private void SyncMiddle(
+        IReadOnlyList<T> items,
+        IEqualityComparer<T> comparer,
+        int prefix,
+        int oldMiddleEnd,
+        int newMiddleEnd)
+    {
+        var keep = new HashSet<T>(comparer);
+        for (var i = prefix; i < newMiddleEnd; i++)
+        {
+            keep.Add(items[i]);
+        }
+
+        // 倒序删除，索引不会因为前面的移除而错位。
+        for (var i = oldMiddleEnd - 1; i >= prefix; i--)
+        {
+            if (!keep.Contains(Items[i]))
+            {
+                RemoveAt(i);
+            }
+        }
+
+        // 按新列表顺序回填：缺的插入，位置不对的直接移动过去。
+        var index = prefix;
+        for (var i = prefix; i < newMiddleEnd; i++)
+        {
+            var item = items[i];
+            if (index < Items.Count && comparer.Equals(Items[index], item))
+            {
+                index++;
+                continue;
+            }
+
+            var existing = IndexOfAfter(index + 1, item, comparer);
+            if (existing >= 0)
+            {
+                RemoveAt(existing);
+            }
+
+            Insert(index, item);
+            index++;
+        }
+    }
+
+    /// <summary>在已处理前缀之后查找同一项；重排时要把原位置上的项挪到目标位置。</summary>
+    private int IndexOfAfter(int start, T item, IEqualityComparer<T> comparer)
+    {
+        for (var i = start; i < Items.Count; i++)
+        {
+            if (comparer.Equals(Items[i], item))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private void ReplaceAll(IReadOnlyList<T> items)
+    {
+        Items.Clear();
+        foreach (var item in items)
+        {
+            Items.Add(item);
+        }
+
+        OnPropertyChanged(new PropertyChangedEventArgs(nameof(Count)));
+        OnPropertyChanged(new PropertyChangedEventArgs("Item[]"));
+        OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+    }
+}
+
 /// <summary>字幕列表中的一条：时间以文本编辑，时间轴拖拽后回写文本。</summary>
 public sealed partial class SubtitleCueItemViewModel : ViewModelBase
 {
@@ -20,6 +192,7 @@ public sealed partial class SubtitleCueItemViewModel : ViewModelBase
     private readonly Action<SubtitleCueItemViewModel> _timesChanged;
     private readonly Action<SubtitleCueItemViewModel> _textChanged;
     private bool _applyingTimes;
+    private bool _suppressTextCallback;
 
     public SubtitleCueItemViewModel(
         int id,
@@ -109,12 +282,50 @@ public sealed partial class SubtitleCueItemViewModel : ViewModelBase
         _timesChanged(this);
     }
 
+    /// <summary>撤销/重做时原地回填，不触发脏标记与单条时间轴更新（随后会整体重建）。</summary>
+    internal void Restore(double startSeconds, double endSeconds, string text)
+    {
+        Start = TimeSpan.FromSeconds(Math.Max(0, startSeconds));
+        End = TimeSpan.FromSeconds(Math.Max(Start.TotalSeconds + 0.1, endSeconds));
+
+        _applyingTimes = true;
+        try
+        {
+            StartText = SubtitleTime.Format(Start);
+            EndText = SubtitleTime.Format(End);
+        }
+        finally
+        {
+            _applyingTimes = false;
+        }
+
+        HasValidTimes = End > Start;
+
+        _suppressTextCallback = true;
+        try
+        {
+            Text = text;
+        }
+        finally
+        {
+            _suppressTextCallback = false;
+        }
+
+        OnPropertyChanged(nameof(Duration));
+        OnPropertyChanged(nameof(TimeRangeText));
+    }
+
     partial void OnStartTextChanged(string value) => ParseTimes();
 
     partial void OnEndTextChanged(string value) => ParseTimes();
 
     partial void OnTextChanged(string value)
     {
+        if (_suppressTextCallback)
+        {
+            return;
+        }
+
         _dirty();
         _textChanged(this);
     }
@@ -157,13 +368,27 @@ public sealed record SpeedOption(double Rate, string Label);
 
 public sealed record AssSchemeOption(SubtitleColorScheme Scheme, string Display)
 {
+    private static readonly Dictionary<string, Avalonia.Media.IBrush> BrushCache = new(StringComparer.OrdinalIgnoreCase);
+
     public string PrimaryColor => Scheme.PrimaryColor;
 
     public string OutlineColor => Scheme.OutlineColor;
 
-    public Avalonia.Media.IBrush PrimaryBrush => Avalonia.Media.Brush.Parse(Scheme.PrimaryColor);
+    public Avalonia.Media.IBrush PrimaryBrush => GetBrush(Scheme.PrimaryColor);
 
-    public Avalonia.Media.IBrush OutlineBrush => Avalonia.Media.Brush.Parse(Scheme.OutlineColor);
+    public Avalonia.Media.IBrush OutlineBrush => GetBrush(Scheme.OutlineColor);
+
+    /// <summary>配色只有固定几种，画刷缓存后避免每次绑定都重新解析颜色。</summary>
+    private static Avalonia.Media.IBrush GetBrush(string color)
+    {
+        if (!BrushCache.TryGetValue(color, out var brush))
+        {
+            brush = Avalonia.Media.Brush.Parse(color);
+            BrushCache[color] = brush;
+        }
+
+        return brush;
+    }
 }
 
 public sealed record AssAlignmentOption(SubtitleAlignment Value, string Code, string Display);
@@ -181,6 +406,8 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
     private const double SearchPanelOpenHeight = 48;
     private const double SplitterHeight = 12;
     private const int MaxUndoDepth = 60;
+    /// <summary>拖动播放头时引擎 seek 的最小间隔：指针事件远密于解码速度，逐次 seek 会卡住 UI 线程。</summary>
+    private const int ScrubSeekIntervalMilliseconds = 90;
 
     private readonly IFileDialogService _files;
     private readonly IAppSettingsStore _settings;
@@ -189,20 +416,31 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
     private readonly IEditionService _edition;
     private readonly IUpdateService _updates;
     private readonly ILinkLauncher _links;
-    private readonly IMediaPlayback? _audio;
+    private readonly IMediaPlaybackFactory _mediaFactory;
+    private IMediaPlayback? _audio;
     private readonly List<SubtitleCueItemViewModel> _allCues = [];
+    private readonly List<SubtitleCueItemViewModel> _visibleBuffer = [];
+    private readonly Dictionary<int, SubtitleCueItemViewModel> _reuseBuffer = [];
     private readonly List<EditorSnapshot> _undoStack = [];
     private readonly List<EditorSnapshot> _redoStack = [];
+
+    private static readonly string ZeroTimeText = SubtitleTime.Format(TimeSpan.Zero);
 
     private string _filePath = string.Empty;
     private int _nextCueId = 1;
     private bool _suppressSelectSeek;
     private int _timelineDragId;
     private bool _scrubbing;
+    private bool _scrubSeekPending;
+    private long _lastScrubSeekTick;
     private bool _suppressAudioPosition;
     private bool _resumeAfterScrub;
     private bool _suppressSettingsWrites;
     private EditorSnapshot? _pendingTextSnapshot;
+    private string _positionText = ZeroTimeText + " / " + ZeroTimeText;
+    private string _durationText = ZeroTimeText;
+    private long _positionTextMilliseconds = -1;
+    private long _durationTextMilliseconds = -1;
 
     public SubtitleEditorViewModel(
         IFileDialogService files,
@@ -221,6 +459,7 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         _edition = edition;
         _updates = updates;
         _links = links;
+        _mediaFactory = mediaFactory;
 
         Speeds =
         [
@@ -244,13 +483,7 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
 
         settings.Changed += OnSettingsChanged;
 
-        if (mediaFactory.IsSupported)
-        {
-            _audio = mediaFactory.Create();
-            _audio.PositionChanged += OnAudioPositionChanged;
-            _audio.PlaybackEnded += OnAudioPlaybackEnded;
-            _audio.FrameChanged += OnMediaFrameChanged;
-        }
+        CreateAudioPlayback();
 
         UpdateLayoutMetrics();
         UpdateDuration();
@@ -259,6 +492,19 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
 
         FileName = _localization.Get("App.Untitled");
         _localization.LanguageChanged += OnLanguageChanged;
+    }
+
+    private void CreateAudioPlayback()
+    {
+        if (!_mediaFactory.IsSupported)
+        {
+            return;
+        }
+
+        _audio = _mediaFactory.Create();
+        _audio.PositionChanged += OnAudioPositionChanged;
+        _audio.PlaybackEnded += OnAudioPlaybackEnded;
+        _audio.FrameChanged += OnMediaFrameChanged;
     }
 
     /// <summary>把设置实例回填到所有绑定字段；调用方负责置 _suppressSettingsWrites。</summary>
@@ -546,7 +792,7 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         SettingsStatus = _localization.Get("Settings.ResetDone");
     }
 
-    public ObservableCollection<SubtitleCueItemViewModel> Cues { get; } = [];
+    public RangeObservableCollection<SubtitleCueItemViewModel> Cues { get; } = [];
 
     public IReadOnlyList<SpeedOption> Speeds { get; }
 
@@ -594,14 +840,12 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
     private bool _isDragOver;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PositionText))]
     [NotifyPropertyChangedFor(nameof(CurrentSubtitleText))]
     private double _position;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PositionText))]
     [NotifyPropertyChangedFor(nameof(ZoomText))]
-    private double _duration = 20;
+    private double _duration;
 
     [ObservableProperty]
     private bool _isPlaying;
@@ -654,10 +898,15 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ZoomText))]
-    private double _timelineViewSpan = 20;
+    private double _timelineViewSpan;
 
     [ObservableProperty]
     private IReadOnlyList<TimelineCueSnapshot> _timelineCues = [];
+
+    [ObservableProperty]
+    private int _timelineCuesRevision;
+
+    private TimelineCueSnapshot[] _timelineSnapshotArray = [];
 
     [ObservableProperty]
     private bool _isResetConfirmPending;
@@ -673,13 +922,33 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
             ? Math.Min(Duration, _audio.Duration.TotalSeconds)
             : Duration;
 
-    public string PositionText => $"{SubtitleTime.Format(Position)} / {SubtitleTime.Format(Duration)}";
+    public string PositionText => _positionText;
 
-    public string CurrentSubtitleText => string.Join(
-        '\n',
-        _allCues.Where(cue => Position >= cue.StartSeconds && Position < cue.EndSeconds)
-            .Select(cue => cue.Text)
-            .Where(text => !string.IsNullOrWhiteSpace(text)));
+    public string CurrentSubtitleText
+    {
+        get
+        {
+            // 播放时每帧都会读取该属性，这里避免 LINQ + 临时集合带来的持续分配。
+            StringBuilder? builder = null;
+            foreach (var cue in _allCues)
+            {
+                if (Position < cue.StartSeconds || Position >= cue.EndSeconds || string.IsNullOrWhiteSpace(cue.Text))
+                {
+                    continue;
+                }
+
+                builder ??= new StringBuilder();
+                if (builder.Length > 0)
+                {
+                    builder.Append('\n');
+                }
+
+                builder.Append(cue.Text);
+            }
+
+            return builder?.ToString() ?? string.Empty;
+        }
+    }
 
     public string ZoomText
     {
@@ -813,6 +1082,49 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         {
             await LoadMediaAsync(media);
         }
+    }
+
+    /// <summary>清空字幕、媒体与编辑历史，回到刚启动时的空白工作区；界面偏好保持不变。</summary>
+    [RelayCommand]
+    private void ClearWorkspace()
+    {
+        if (IsPlaying)
+        {
+            Pause();
+        }
+
+        _allCues.Clear();
+        _undoStack.Clear();
+        _redoStack.Clear();
+        _filePath = string.Empty;
+        _nextCueId = 1;
+        _pendingTextSnapshot = null;
+        _scrubbing = false;
+        _resumeAfterScrub = false;
+        _suppressAudioPosition = false;
+
+        _audio?.Dispose();
+        _audio = null;
+        CreateAudioPlayback();
+
+        FileName = _localization.Get("App.Untitled");
+        HasMedia = false;
+        MediaName = string.Empty;
+        IsAudioLoaded = false;
+        IsAudioLoading = false;
+        IsBusy = false;
+        IsDirty = false;
+        IsDragOver = false;
+        ErrorMessage = string.Empty;
+        SearchQuery = string.Empty;
+        Position = 0;
+        SetSelectedCue(null);
+        UpdateDuration();
+        FitAll();
+        RefreshVisibleCues();
+        NotifyHistoryChanged();
+        OnPropertyChanged(nameof(VideoFrame));
+        OnPropertyChanged(nameof(VideoFrameVersion));
     }
 
     [RelayCommand]
@@ -1123,6 +1435,7 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         }
 
         UpdateDuration();
+        FitAll();
         Position = 0;
         OnPropertyChanged(nameof(IsAudioPlaceholderVisible));
         OnPropertyChanged(nameof(ShowEmptyState));
@@ -1132,6 +1445,28 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
     {
         _suppressAudioPosition = false;
         Position = Math.Clamp(seconds, 0, PlaybackDuration);
+
+        if (_scrubbing)
+        {
+            _scrubSeekPending = true;
+
+            // 纯音频拖动没有画面要跟随，等松手时一次性定位，拖动过程完全不做解码侧操作。
+            if (_audio is not { IsLoaded: true, HasVideo: true })
+            {
+                return;
+            }
+
+            // 视频拖动按固定间隔刷新预览帧：界面位置每次都跟随指针，引擎 seek 不跟着指针频率走。
+            var now = Environment.TickCount64;
+            if (now - _lastScrubSeekTick < ScrubSeekIntervalMilliseconds)
+            {
+                return;
+            }
+
+            _lastScrubSeekTick = now;
+            _scrubSeekPending = false;
+        }
+
         _audio?.Seek(TimeSpan.FromSeconds(Position));
     }
 
@@ -1160,7 +1495,11 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         }
 
         cue.SetTimes(start, end);
-        RefreshTimelineCues();
+        if (MoveCueToTimeOrder(cue))
+        {
+            RefreshVisibleCues(timelineDirty: false);
+        }
+
         MarkDirty();
     }
 
@@ -1196,6 +1535,11 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         }
 
         cue.SetTimes(start, end);
+        if (MoveCueToTimeOrder(cue))
+        {
+            RefreshVisibleCues(timelineDirty: false);
+        }
+
         SetSelectedCue(cue);
         RefreshTimelineCues();
         UpdateDuration();
@@ -1211,11 +1555,21 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         }
 
         _scrubbing = true;
+        _scrubSeekPending = false;
+        // 第一次定位立即落到引擎，之后按间隔节流。
+        _lastScrubSeekTick = Environment.TickCount64 - ScrubSeekIntervalMilliseconds;
     }
 
     public void EndScrub()
     {
         _scrubbing = false;
+        if (_scrubSeekPending)
+        {
+            // 在被节流掉的最后一次位置，松手时补一次引擎定位。
+            _scrubSeekPending = false;
+            _audio?.Seek(TimeSpan.FromSeconds(Position));
+        }
+
         if (_resumeAfterScrub)
         {
             _resumeAfterScrub = false;
@@ -1361,7 +1715,7 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(SearchToggleTip));
     }
 
-    partial void OnSearchQueryChanged(string value) => RefreshVisibleCues();
+    partial void OnSearchQueryChanged(string value) => RefreshVisibleCues(timelineDirty: false);
 
     partial void OnSelectedCueChanged(SubtitleCueItemViewModel? value)
     {
@@ -1442,10 +1796,12 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         }
 
         PushUndo();
-        _allCues.Remove(cue);
+        var index = _allCues.IndexOf(cue);
+        _allCues.RemoveAt(index);
         if (ReferenceEquals(SelectedCue, cue))
         {
-            SetSelectedCue(_allCues.FirstOrDefault());
+            // 删除后选中原位置的下一条，避免选中项被拉回列表首行导致滚动跳到顶部。
+            SetSelectedCue(_allCues.Count == 0 ? null : _allCues[Math.Min(index, _allCues.Count - 1)]);
         }
 
         RefreshVisibleCues();
@@ -1455,9 +1811,43 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
 
     private void OnCueTimesChanged(SubtitleCueItemViewModel cue)
     {
-        RefreshTimelineCues();
+        UpdateTimelineCue(cue);
         UpdateDuration();
         MarkDirty();
+    }
+
+    /// <summary>把条目移到按起始时间排序的位置；返回是否真的发生了移动。</summary>
+    private bool MoveCueToTimeOrder(SubtitleCueItemViewModel cue)
+    {
+        var current = _allCues.IndexOf(cue);
+        if (current < 0)
+        {
+            return false;
+        }
+
+        // 只看前后邻居即可判断是否已经有序；时间不变时不做任何移动。
+        var outOfOrder = (current > 0 && _allCues[current - 1].StartSeconds > cue.StartSeconds)
+                         || (current + 1 < _allCues.Count && _allCues[current + 1].StartSeconds < cue.StartSeconds);
+        if (!outOfOrder)
+        {
+            return false;
+        }
+
+        var target = _allCues.FindIndex(item => item.StartSeconds > cue.StartSeconds);
+        if (target < 0)
+        {
+            target = _allCues.Count;
+        }
+
+        // 目标位置排在自身之后时，先移除自身会让索引前移一位。
+        if (target > current)
+        {
+            target--;
+        }
+
+        _allCues.RemoveAt(current);
+        _allCues.Insert(Math.Clamp(target, 0, _allCues.Count), cue);
+        return true;
     }
 
     private void OnCueTextChanged(SubtitleCueItemViewModel cue)
@@ -1469,8 +1859,7 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         }
 
         MarkDirty();
-        RefreshTimelineCues();
-        OnPropertyChanged(nameof(CurrentSubtitleText));
+        UpdateTimelineCue(cue);
     }
 
     private void MarkDirty()
@@ -1532,6 +1921,8 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
 
     partial void OnPositionChanged(double value)
     {
+        UpdatePositionText();
+
         if (!IsPlaying)
         {
             return;
@@ -1544,6 +1935,30 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         }
     }
 
+    partial void OnDurationChanged(double value) => UpdatePositionText();
+
+    /// <summary>播放时位置持续刷新：时长文本只算一次，位置文本仅在显示的毫秒数变化时重建。</summary>
+    private void UpdatePositionText()
+    {
+        var durationMilliseconds = Math.Max(0, (long)Math.Round(Duration * 1000, MidpointRounding.AwayFromZero));
+        var durationChanged = durationMilliseconds != _durationTextMilliseconds;
+        if (durationChanged)
+        {
+            _durationTextMilliseconds = durationMilliseconds;
+            _durationText = SubtitleTime.Format(Duration);
+        }
+
+        var positionMilliseconds = Math.Max(0, (long)Math.Round(Position * 1000, MidpointRounding.AwayFromZero));
+        if (!durationChanged && positionMilliseconds == _positionTextMilliseconds)
+        {
+            return;
+        }
+
+        _positionTextMilliseconds = positionMilliseconds;
+        _positionText = string.Create(CultureInfo.InvariantCulture, $"{SubtitleTime.Format(Position)} / {_durationText}");
+        OnPropertyChanged(nameof(PositionText));
+    }
+
     private void OnAudioPlaybackEnded(object? sender, EventArgs e)
     {
         IsPlaying = false;
@@ -1554,7 +1969,6 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         VideoFrameVersion++;
         OnPropertyChanged(nameof(VideoFrameVersion));
         OnPropertyChanged(nameof(VideoFrame));
-        OnPropertyChanged(nameof(IsAudioPlaceholderVisible));
     }
 
     private async Task SaveToAsync(string path, SubtitleFormat? format = null)
@@ -1580,28 +1994,50 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         }
     }
 
-    private void RefreshVisibleCues()
+    private void RefreshVisibleCues(bool timelineDirty = true)
     {
         var query = SearchQuery.Trim();
         var selectedId = SelectedCue?.Id;
 
-        Cues.Clear();
+        var visible = _visibleBuffer;
+        visible.Clear();
         for (var i = 0; i < _allCues.Count; i++)
         {
             var cue = _allCues[i];
             cue.Index = i + 1;
             if (query.Length == 0 || Matches(cue, query))
             {
-                Cues.Add(cue);
+                visible.Add(cue);
             }
         }
 
-        if (selectedId is not null && Cues.All(cue => cue.Id != selectedId))
+        // 差异同步：搜索/删除后列表只增删变化项，滚动位置不会被打回顶部。
+        Cues.SyncTo(visible);
+
+        var selectionHidden = false;
+        if (selectedId is { } id)
         {
-            SetSelectedCue(null);
+            selectionHidden = true;
+            foreach (var cue in visible)
+            {
+                if (cue.Id == id)
+                {
+                    selectionHidden = false;
+                    break;
+                }
+            }
+
+            if (selectionHidden)
+            {
+                SetSelectedCue(null);
+            }
         }
 
-        RefreshTimelineCues();
+        // 仅搜索过滤时字幕本身没变，时间轴无需重建快照。
+        if (timelineDirty || selectionHidden)
+        {
+            RefreshTimelineCues();
+        }
         OnPropertyChanged(nameof(HasCues));
         OnPropertyChanged(nameof(ShowEmptyState));
         OnPropertyChanged(nameof(CueCountText));
@@ -1612,26 +2048,67 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
 
     private static bool Matches(SubtitleCueItemViewModel cue, string query)
     {
-        var haystack = $"{cue.Text} {SubtitleTime.Format(cue.Start)} {SubtitleTime.Format(cue.End)}";
-        return haystack.Contains(query, StringComparison.OrdinalIgnoreCase);
+        // 逐字段查找，避免每次输入都为整条字幕拼一个临时字符串。
+        return cue.Text.Contains(query, StringComparison.OrdinalIgnoreCase)
+               || cue.StartText.Contains(query, StringComparison.OrdinalIgnoreCase)
+               || cue.EndText.Contains(query, StringComparison.OrdinalIgnoreCase);
     }
 
     private void RefreshTimelineCues()
     {
-        TimelineCues = _allCues
-            .Select(cue => new TimelineCueSnapshot(
+        var snapshots = new TimelineCueSnapshot[_allCues.Count];
+        for (var i = 0; i < _allCues.Count; i++)
+        {
+            var cue = _allCues[i];
+            snapshots[i] = new TimelineCueSnapshot(
                 cue.Id, cue.StartSeconds, cue.EndSeconds, cue.Text,
-                ReferenceEquals(SelectedCue, cue)))
-            .ToArray();
+                ReferenceEquals(SelectedCue, cue));
+        }
+
+        _timelineSnapshotArray = snapshots;
+        TimelineCues = snapshots;
+        TimelineCuesRevision++;
         OnPropertyChanged(nameof(CurrentSubtitleText));
+    }
+
+    /// <summary>单条字幕的时间/文本变化只替换对应快照，不再整表重建。</summary>
+    private void UpdateTimelineCue(SubtitleCueItemViewModel cue)
+    {
+        var snapshots = _timelineSnapshotArray;
+        for (var i = 0; i < snapshots.Length; i++)
+        {
+            if (snapshots[i].Id != cue.Id)
+            {
+                continue;
+            }
+
+            snapshots[i] = new TimelineCueSnapshot(
+                cue.Id, cue.StartSeconds, cue.EndSeconds, cue.Text,
+                ReferenceEquals(SelectedCue, cue));
+            TimelineCuesRevision++;
+            OnPropertyChanged(nameof(CurrentSubtitleText));
+            return;
+        }
+
+        // 快照里找不到（例如刚新增）时退回整表重建。
+        RefreshTimelineCues();
     }
 
     private void UpdateDuration()
     {
-        var last = _allCues.Count == 0 ? 0 : _allCues.Max(cue => cue.EndSeconds);
+        var previousDuration = Duration;
+        var last = 0d;
+        for (var i = 0; i < _allCues.Count; i++)
+        {
+            var end = _allCues[i].EndSeconds;
+            if (end > last)
+            {
+                last = end;
+            }
+        }
         var media = _audio is { IsLoaded: true } ? _audio.Duration.TotalSeconds : 0;
-        Duration = Math.Max(20, Math.Max(last + 3, media));
-        if (TimelineViewSpan <= 0 || TimelineViewSpan > Duration)
+        Duration = Math.Max(last, media);
+        if (previousDuration <= 0 || TimelineViewSpan <= 0 || TimelineViewSpan > Duration)
         {
             TimelineViewStart = 0;
             TimelineViewSpan = Duration;
@@ -1687,13 +2164,31 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
 
     private void ApplySnapshot(EditorSnapshot snapshot)
     {
+        // 复用同 Id 的条目对象，撤销/重做后列表引用不变，滚动位置与已生成的容器都能保留。
+        _reuseBuffer.Clear();
+        foreach (var cue in _allCues)
+        {
+            _reuseBuffer[cue.Id] = cue;
+        }
+
         _allCues.Clear();
         _nextCueId = 1;
         foreach (var item in snapshot.Cues)
         {
-            _allCues.Add(CreateCue(item.Id, item.Start, item.End, item.Text));
+            if (_reuseBuffer.Remove(item.Id, out var cue))
+            {
+                cue.Restore(item.Start, item.End, item.Text);
+            }
+            else
+            {
+                cue = CreateCue(item.Id, item.Start, item.End, item.Text);
+            }
+
+            _allCues.Add(cue);
             _nextCueId = Math.Max(_nextCueId, item.Id + 1);
         }
+
+        _reuseBuffer.Clear();
 
         var selected = snapshot.SelectedId is { } id
             ? _allCues.FirstOrDefault(cue => cue.Id == id)

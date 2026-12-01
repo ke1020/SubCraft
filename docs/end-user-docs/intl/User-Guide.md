@@ -61,6 +61,7 @@ SubCraft is a local subtitle editor: open an existing subtitle file, review it a
 **Mouse**:
 
 - Click the ruler: move the playhead there.
+- Drag the playhead to either edge of the timeline: the view scrolls automatically while the playhead keeps following the edge.
 - Drag the middle of a bubble: move the whole subtitle.
 - Drag the left/right edge of a bubble: change start/end time.
 - Drag a subtitle beyond the end of the video: allowed — subtitles may exceed the media length (see FAQ #4).
@@ -153,7 +154,7 @@ That's by design: subtitles may extend beyond the media (the timeline shows ever
 Click "Restore defaults" at the bottom of the settings panel. It clears all remembered preferences (theme, panel sizes, window position) and cannot be undone.
 
 **6. The timeline looks short without media?**
-Without media, the timeline shows at least 20 seconds and includes the last subtitle's end time + 3 seconds.
+The timeline spans whichever is longer: the loaded media duration or the end time of the last subtitle. With neither loaded it is empty, and adapts automatically once content is loaded.
 
 ---
 

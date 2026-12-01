@@ -4,6 +4,8 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Styling;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using SubCraft.Core;
 
@@ -22,9 +24,15 @@ public sealed class SubtitleTimeline : Control
     private const double ScrollbarGap = 4;
     private const double SnapPixels = 7;
     private const double MinVisibleSpan = 0.25;
+    private const double EdgeScrollZone = 28;
+    private const double EdgeScrollSpeed = 0.008;
 
     public static readonly StyledProperty<IReadOnlyList<TimelineCueSnapshot>?> CuesProperty =
         AvaloniaProperty.Register<SubtitleTimeline, IReadOnlyList<TimelineCueSnapshot>?>(nameof(Cues));
+
+    /// <summary>字幕快照内容原地修改时用版本号触发重绘，避免整表重建。</summary>
+    public static readonly StyledProperty<int> CuesRevisionProperty =
+        AvaloniaProperty.Register<SubtitleTimeline, int>(nameof(CuesRevision));
 
     public static readonly StyledProperty<double> DurationProperty =
         AvaloniaProperty.Register<SubtitleTimeline, double>(nameof(Duration), 20);
@@ -49,17 +57,27 @@ public sealed class SubtitleTimeline : Control
 
     private static readonly IBrush HandleBrush = new SolidColorBrush(Color.FromArgb(0xF2, 0xFF, 0xFF, 0xFF));
     private static readonly IBrush HandleSoftBrush = new SolidColorBrush(Color.FromArgb(0x66, 0xFF, 0xFF, 0xFF));
+    private static readonly IPen SelectedCuePen = new Pen(Brushes.White, 1.4);
 
     private TimelineCueSnapshot? _dragCue;
     private int _dragMode;
     private double _dragOriginX;
+    private double _dragPointerX;
+    private double _dragViewStart;
     private double _dragStart;
     private double _dragEnd;
     private bool _scrubbing;
+    private double _scrubX;
+    private readonly DispatcherTimer _edgeScrollTimer;
     private bool _scrollDragging;
     private double _scrollOriginX;
     private int? _hoverCueId;
+    private static readonly double[] RulerSteps =
+        [0.02, 0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
+
     private readonly Dictionary<string, (double Width, double Height, FormattedText Text)> _labelCache = [];
+    private readonly Dictionary<string, FormattedText> _tickCache = [];
+    private readonly Dictionary<(string Key, ThemeVariant Variant), IBrush> _brushCache = [];
     private readonly Cursor _crossCursor = new(StandardCursorType.Cross);
     private readonly Cursor _resizeCursor = new(StandardCursorType.SizeWestEast);
     private readonly Cursor _arrowCursor = new(StandardCursorType.Arrow);
@@ -85,12 +103,20 @@ public sealed class SubtitleTimeline : Control
             app.PropertyChanged += OnApplicationPropertyChanged;
         }
 
+        _edgeScrollTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
+        _edgeScrollTimer.Tick += OnEdgeScrollTick;
     }
 
     public IReadOnlyList<TimelineCueSnapshot>? Cues
     {
         get => GetValue(CuesProperty);
         set => SetValue(CuesProperty, value);
+    }
+
+    public int CuesRevision
+    {
+        get => GetValue(CuesRevisionProperty);
+        set => SetValue(CuesRevisionProperty, value);
     }
 
     public double Duration
@@ -181,7 +207,7 @@ public sealed class SubtitleTimeline : Control
         {
             InvalidateVisual();
         }
-        else if (change.Property == CuesProperty || change.Property == PositionProperty
+        else if (change.Property == CuesProperty || change.Property == CuesRevisionProperty || change.Property == PositionProperty
                  || change.Property == SnapEnabledProperty || change.Property == IsPlayingProperty)
         {
             if (change.Property == PositionProperty && IsPlaying)
@@ -214,6 +240,7 @@ public sealed class SubtitleTimeline : Control
         var scrollThumb = ResolveBrush("ScrollThumbBrush", "#39415A");
         var playheadBrush = ResolveBrush("PlayheadBrush", "#FF5C7A");
         var background = ResolveBrush("BgPanelBrush", "#12151D");
+        var textBrush = ResolveBrush("TextMutedBrush", "#8A93A8");
 
         // 铺满整幅背景：既补齐刻度带空白处的底色，也提供完整命中面，
         // 保证刻度轴任意 x（含 0:06-0:07 这类无刻度区间）都能点击定位。
@@ -222,17 +249,16 @@ public sealed class SubtitleTimeline : Control
         context.DrawRectangle(trackBrush, new Pen(border, 1),
             new Rect(0, trackTop, width, trackHeight), 8, 8);
 
-        DrawRuler(context, width, playheadBrush);
+        DrawRuler(context, width, playheadBrush, textBrush);
         DrawCues(context, width, trackTop, trackHeight, blockBrush, accentBrush);
         DrawScrollbar(context, width, scrollTrack, scrollThumb);
         DrawPlayhead(context, width, trackTop, trackBottom, playheadBrush);
     }
 
-    private void DrawRuler(DrawingContext context, double width, IBrush playheadBrush)
+    private void DrawRuler(DrawingContext context, double width, IBrush playheadBrush, IBrush textBrush)
     {
-        var steps = new[] { 0.02, 0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600 };
         var span = SpanSafe;
-        var step = steps.FirstOrDefault(value => value >= span / 9);
+        var step = RulerSteps.FirstOrDefault(value => value >= span / 9);
         if (step <= 0)
         {
             step = 900;
@@ -252,8 +278,18 @@ public sealed class SubtitleTimeline : Control
             var x = XFor(time, width);
             context.DrawRectangle(playheadBrush, null, new Rect(x, RulerHeight - 4, 1, 4));
             var label = FormatTick(time, step);
-            var text = new FormattedText(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-                Typeface.Default, 10, ResolveBrush("TextMutedBrush", "#8A93A8"));
+            if (!_tickCache.TryGetValue(label, out var text))
+            {
+                text = new FormattedText(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+                    Typeface.Default, 10, textBrush);
+                if (_tickCache.Count > 256)
+                {
+                    _tickCache.Clear();
+                }
+
+                _tickCache[label] = text;
+            }
+
             context.DrawText(text, new Point(x - text.Width / 2, 2));
         }
     }
@@ -268,13 +304,21 @@ public sealed class SubtitleTimeline : Control
 
         var top = trackTop + 6;
         var height = Math.Max(8, trackHeight - 12);
+        var viewStart = ViewStart;
+        var viewEnd = viewStart + SpanSafe;
         foreach (var cue in cues)
         {
+            // 视野外的字幕块不必参与绘制，长字幕文件缩放后能明显减少每帧开销。
+            if (cue.End < viewStart || cue.Start > viewEnd)
+            {
+                continue;
+            }
+
             var left = XFor(cue.Start, width);
             var right = XFor(cue.End, width);
             var rect = new Rect(left, top, Math.Max(2, right - left), height);
             var fill = cue.Selected ? accentBrush : blockBrush;
-            context.DrawRectangle(fill, cue.Selected ? new Pen(Brushes.White, 1.4) : null, rect, 5, 5);
+            context.DrawRectangle(fill, cue.Selected ? SelectedCuePen : null, rect, 5, 5);
 
             var hovered = _hoverCueId == cue.Id;
             if (cue.Selected && rect.Width >= 14)
@@ -396,10 +440,7 @@ public sealed class SubtitleTimeline : Control
         // 刻度轴任意位置点击都可定位（不依赖刻度数字所在位置）。
         if (point.Y < TrackTop)
         {
-            _scrubbing = true;
-            Cursor = GrabbingCursor;
-            ScrubStarted?.Invoke(this, EventArgs.Empty);
-            SeekRequested?.Invoke(this, TimeAt(point.X));
+            BeginScrub(point.X);
             e.Handled = true;
             return;
         }
@@ -426,18 +467,29 @@ public sealed class SubtitleTimeline : Control
 
             _dragCue = cue;
             _dragOriginX = point.X;
+            _dragPointerX = point.X;
+            _dragViewStart = ViewStart;
             _dragStart = cue.Start;
             _dragEnd = cue.End;
             Cursor = _dragMode == 0 ? GrabbingCursor : _resizeCursor;
+            // 拖到可视范围边缘时按帧滚动视图，方便把字幕拖到当前视野之外。
+            _edgeScrollTimer.Start();
             e.Handled = true;
             return;
         }
 
+        BeginScrub(point.X);
+        e.Handled = true;
+    }
+
+    private void BeginScrub(double x)
+    {
         _scrubbing = true;
+        _scrubX = x;
         Cursor = GrabbingCursor;
         ScrubStarted?.Invoke(this, EventArgs.Empty);
-        SeekRequested?.Invoke(this, TimeAt(point.X));
-        e.Handled = true;
+        SeekRequested?.Invoke(this, TimeAt(x));
+        _edgeScrollTimer.Start();
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)
@@ -457,18 +509,33 @@ public sealed class SubtitleTimeline : Control
 
         if (_scrubbing)
         {
+            _scrubX = point.X;
             SeekRequested?.Invoke(this, TimeAt(point.X));
             e.Handled = true;
             return;
         }
 
-        if (_dragCue is not { } cue)
+        if (_dragCue is null)
         {
             UpdateCursor(point);
             return;
         }
 
-        var secondsDelta = (point.X - _dragOriginX) / width * SpanSafe;
+        _dragPointerX = point.X;
+        ApplyCueDrag(point.X);
+        e.Handled = true;
+    }
+
+    /// <summary>按当前指针位置把拖动量写回字幕时间；视图滚动后仍保持指针与字幕的相对关系。</summary>
+    private void ApplyCueDrag(double x)
+    {
+        if (_dragCue is not { } cue)
+        {
+            return;
+        }
+
+        var width = WidthSafe;
+        var secondsDelta = (x - _dragOriginX) / width * SpanSafe + (ViewStart - _dragViewStart);
         var start = _dragStart;
         var end = _dragEnd;
         var length = _dragEnd - _dragStart;
@@ -492,7 +559,6 @@ public sealed class SubtitleTimeline : Control
         }
 
         CueAdjusted?.Invoke(this, new TimelineCueAdjustment(cue.Id, _dragMode, start, end));
-        e.Handled = true;
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
@@ -509,6 +575,8 @@ public sealed class SubtitleTimeline : Control
             ScrubCompleted?.Invoke(this, EventArgs.Empty);
         }
 
+        _edgeScrollTimer.Stop();
+
         _dragCue = null;
         _scrubbing = false;
         _scrollDragging = false;
@@ -516,6 +584,68 @@ public sealed class SubtitleTimeline : Control
         UpdateCursor(e.GetPosition(this));
         InvalidateVisual();
         _ = width;
+    }
+
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        _edgeScrollTimer.Stop();
+
+        if (_dragCue is { } cue)
+        {
+            CueDragCompleted?.Invoke(this, cue.Id);
+        }
+
+        if (_scrubbing)
+        {
+            _scrubbing = false;
+            ScrubCompleted?.Invoke(this, EventArgs.Empty);
+        }
+
+        _dragCue = null;
+        _scrollDragging = false;
+    }
+
+    /// <summary>拖动播放头或字幕块到可视范围边缘时，按帧滚动视图并让拖动目标跟随边缘。</summary>
+    private void OnEdgeScrollTick(object? sender, EventArgs e)
+    {
+        var draggingCue = _dragCue is not null;
+        if (!_scrubbing && !draggingCue)
+        {
+            _edgeScrollTimer.Stop();
+            return;
+        }
+
+        var width = WidthSafe;
+        var pointerX = _scrubbing ? _scrubX : _dragPointerX;
+        var direction = pointerX < EdgeScrollZone ? -1 : pointerX > width - EdgeScrollZone ? 1 : 0;
+        if (direction == 0)
+        {
+            return;
+        }
+
+        var maxStart = Math.Max(0, Duration - SpanSafe);
+        if (maxStart <= 0)
+        {
+            return;
+        }
+
+        var target = Math.Clamp(ViewStart + direction * SpanSafe * EdgeScrollSpeed, 0, maxStart);
+        if (Math.Abs(target - ViewStart) < 1e-6)
+        {
+            return;
+        }
+
+        ViewStart = target;
+        if (_scrubbing)
+        {
+            SeekRequested?.Invoke(this, TimeAt(Math.Clamp(pointerX, 0, width)));
+        }
+        else
+        {
+            // 指针停在边缘不动时，视图持续滚动，字幕要跟着指针一起被推向边缘外。
+            ApplyCueDrag(pointerX);
+        }
     }
 
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
@@ -676,8 +806,9 @@ public sealed class SubtitleTimeline : Control
             return null;
         }
 
-        foreach (var cue in cues.Reverse())
+        for (var i = cues.Count - 1; i >= 0; i--)
         {
+            var cue = cues[i];
             var left = XFor(cue.Start, width);
             var right = XFor(cue.End, width);
             if (point.X >= left && point.X <= right)
@@ -697,20 +828,8 @@ public sealed class SubtitleTimeline : Control
         }
 
         var tolerance = SnapPixels / WidthSafe * SpanSafe;
-        var targets = new List<double> { Position };
-        foreach (var other in cues)
-        {
-            if (other.Id == cue.Id)
-            {
-                continue;
-            }
-
-            targets.Add(other.Start);
-            targets.Add(other.End);
-        }
-
-        var snapStart = SnapWithShift(start, targets, tolerance);
-        var snapEnd = SnapWithShift(end, targets, tolerance);
+        var snapStart = FindSnap(start, tolerance, cue, cues);
+        var snapEnd = FindSnap(end, tolerance, cue, cues);
         switch (mode)
         {
             case 1:
@@ -744,11 +863,14 @@ public sealed class SubtitleTimeline : Control
         return (start, Math.Max(start + 0.1, end));
     }
 
-    private static (double Value, double Shift) SnapWithShift(double time, List<double> targets, double tolerance)
+    /// <summary>在相邻字幕边界与播放头中找最近的吸附点；直接遍历，避免每次拖动都建临时目标列表。</summary>
+    private (double Value, double Shift) FindSnap(double time, double tolerance, TimelineCueSnapshot cue,
+        IReadOnlyList<TimelineCueSnapshot> cues)
     {
         var best = time;
         var distance = tolerance;
-        foreach (var target in targets)
+
+        void Consider(double target)
         {
             var current = Math.Abs(target - time);
             if (current < distance)
@@ -756,6 +878,18 @@ public sealed class SubtitleTimeline : Control
                 distance = current;
                 best = target;
             }
+        }
+
+        Consider(Position);
+        foreach (var other in cues)
+        {
+            if (other.Id == cue.Id)
+            {
+                continue;
+            }
+
+            Consider(other.Start);
+            Consider(other.End);
         }
 
         return (best, best - time);
@@ -893,6 +1027,8 @@ public sealed class SubtitleTimeline : Control
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        _edgeScrollTimer.Stop();
+
         if (_cursorTopLevel is not null)
         {
             _cursorTopLevel.ScalingChanged -= OnScalingChanged;
@@ -908,20 +1044,28 @@ public sealed class SubtitleTimeline : Control
         _grabbingCursor = null;
     }
 
+    /// <summary>主题画刷按主题变体缓存，避免每帧（尤其刻度标签）重复做资源查找。</summary>
     private IBrush ResolveBrush(string key, string fallback)
     {
-        if (this.TryFindResource(key, ActualThemeVariant, out var value) && value is IBrush brush)
+        var cacheKey = (key, ActualThemeVariant);
+        if (_brushCache.TryGetValue(cacheKey, out var cached))
         {
-            return brush;
+            return cached;
         }
 
-        return new SolidColorBrush(Color.Parse(fallback));
+        var brush = this.TryFindResource(key, ActualThemeVariant, out var value) && value is IBrush found
+            ? found
+            : new SolidColorBrush(Color.Parse(fallback));
+        _brushCache[cacheKey] = brush;
+        return brush;
     }
 
     private void OnApplicationPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
         if (e.Property == Application.RequestedThemeVariantProperty)
         {
+            // 刻度标签缓存里存有按主题解析的 FormattedText，切主题时需要重建。
+            _tickCache.Clear();
             InvalidateVisual();
         }
     }
