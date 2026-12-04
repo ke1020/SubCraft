@@ -2,16 +2,17 @@ using System.Text.Json;
 
 namespace SubCraft.Services;
 
-/// <summary>版本档信息（来自输出目录的 subcraft.json）。</summary>
+/// <summary>版本档信息（来自输出目录的 subcraft.json，自 subcraft.cn.json 或 subcraft.intl.json 复制）。</summary>
 public sealed record EditionInfo(
     string Edition,
     string Name,
     string Version,
     string DefaultLanguage,
-    string Website,
+    string OfficialWebsite,
+    string UsageDocs,
     string GitHub,
     string Gitee,
-    string UpdateApi)
+    string UpdateManifest)
 {
     public static EditionInfo Load()
     {
@@ -33,7 +34,7 @@ public sealed record EditionInfo(
         {
         }
 
-        return new EditionInfo("cn", "SubCraft", "0.0.0", "zh-CN", string.Empty, string.Empty, string.Empty, string.Empty);
+        return new EditionInfo("cn", "SubCraft", "0.0.0", "zh-CN", string.Empty, string.Empty, string.Empty, string.Empty, string.Empty);
     }
 }
 

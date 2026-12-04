@@ -3,8 +3,9 @@
   "name": "SubCraft",
   "version": "0.1.0",
   "defaultLanguage": "en-US",
-  "website": "https://www.xkapp.dev",
+  "officialWebsite": "https://www.xkapp.dev",
+  "usageDocs": "https://www.xkapp.dev/apps/subcraft/docs/intro",
   "github": "https://github.com/ke1020/SubCraft",
   "gitee": "https://gitee.com/xkpro/sub-craft",
-  "updateApi": "https://apps.koudingke.cn/apps/sub-craft/update.json"
+  "updateManifest": "https://api.github.com/repos/ke1020/SubCraft/releases/latest"
 }

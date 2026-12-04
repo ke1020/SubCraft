@@ -398,6 +398,10 @@
                         </StackPanel>
 
                         <StackPanel Orientation="Horizontal" Spacing="6">
+                          <Button Classes="tool sm" AutomationProperties.Name="OpenUsageDocs"
+                                  Command="{Binding OpenLinkCommand}" CommandParameter="{Binding UsageDocsUrl}">
+                            <TextBlock Text="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=About.UsageDocs}" />
+                          </Button>
                           <Button Classes="tool sm" AutomationProperties.Name="CheckUpdate"
                                   Command="{Binding CheckUpdateCommand}">
                             <TextBlock Text="{Binding Language, Converter={StaticResource Loc}, ConverterParameter=About.CheckUpdate}" />

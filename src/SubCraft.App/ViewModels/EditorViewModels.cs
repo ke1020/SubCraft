@@ -1235,7 +1235,9 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
 
     public string AppVersionText => string.Format(_localization.Get("About.Version"), _edition.Current.Version);
 
-    public string WebsiteUrl => _edition.Current.Website;
+    public string WebsiteUrl => _edition.Current.OfficialWebsite;
+
+    public string UsageDocsUrl => _edition.Current.UsageDocs;
 
     public string GitHubUrl => _edition.Current.GitHub;
 
