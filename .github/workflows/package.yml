@@ -67,4 +67,18 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: release/*.zip
-          generate_release_notes: true
+          body: |
+            ## Which file should I download?
+
+            | Your location | Subtitle type | Download |
+            | --- | --- | --- |
+            | In mainland China | Video | `subcraft-cn-video-win-x64-${{ github.ref_name }}.zip` |
+            | In mainland China | Audio only | `subcraft-cn-audio-win-x64-${{ github.ref_name }}.zip` |
+            | Outside mainland China | Video | `subcraft-intl-video-win-x64-${{ github.ref_name }}.zip` |
+            | Outside mainland China | Audio only | `subcraft-intl-audio-win-x64-${{ github.ref_name }}.zip` |
+
+            - In mainland China? Pick the **China** edition (starts in Chinese); elsewhere pick the **International** edition (starts in English). The UI language can be switched in Settings at any time.
+            - Editing subtitles against a video? Pick a **video** package — it bundles LibVLC and plays video out of the box. Audio-only work can use the smaller **audio** package.
+            - Everything runs on Windows 10/11 x64 and is portable: extract the zip and run `SubCraft.exe`, no installer needed.
+
+            **Full Changelog**: https://github.com/ke1020/SubCraft/commits/${{ github.ref_name }}
