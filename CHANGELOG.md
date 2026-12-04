@@ -1,0 +1,47 @@
+# Changelog
+
+All notable changes to SubCraft are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] - 2026-12-04
+
+First public release.
+
+### Added
+
+- Subtitle editing: import `.srt` / `.vtt` / `.ass` / `.ssa` / `.txt`, edit index, start/end time (`hh:mm:ss.fff`) and multi-line text, search, insert and delete cues, with a 60-step undo/redo stack.
+- Export to SRT, WebVTT and ASS in UTF-8, either overwriting the current file or using Save As with a chosen format.
+- Media preview: load video or audio and play it in sync with the subtitles, with play/pause, scrubbing and 0.5×–2× speed.
+- Video playback through the dynamically loaded LibVLC runtime, with an audio-only edition that falls back to NAudio (Windows only).
+- Timeline editor: click to seek, drag a cue to shift it, drag its edges to change start/end, snapping, mouse-anchored zoom, `Shift + wheel` panning, and keyboard nudging (40 ms / 400 ms steps).
+- Edge auto-scroll: dragging the playhead or a cue to the left/right edge of the timeline scrolls the view continuously.
+- ASS style settings: 8 color schemes plus font (searchable system font dropdown), size, bold, outline, shadow, vertical margin and alignment, previewed live in the video area.
+- Drag and drop: dropping subtitle or media files onto the window loads them, with the window highlighted and its background blurred while dragging.
+- Settings persistence: theme, UI language, keep-original-line-breaks, snapping, playback speed, ASS style, panel sizes, timeline height and collapsed state, search box state, window size and position — all restorable to defaults.
+- Clear workspace command that removes subtitles, media and edit history while keeping interface preferences.
+- Update check using a GitHub "release latest" manifest (`tag_name` / `html_url` / `body` / `assets`).
+- Two editions — China (`cn`, Chinese UI by default) and International (`intl`, English UI by default) — with separate `subcraft.json` edition files and independent settings files.
+- `SubCraft.Installer` CLI for preparing the LibVLC runtime (`list` / `install` / `clean`).
+- `publish.ps1` producing self-contained, trimmed builds for `cn-video`, `cn-audio`, `intl-video` and `intl-audio`, with optional zip packaging.
+- GitHub Actions packaging workflow: pushing a `v*` tag builds all four zips and attaches them to the release; can also be run manually.
+- End-user documentation in Chinese and English (`docs/end-user-docs/`).
+
+### Changed
+
+- Subtitle list updates are diff-based (incremental add/remove/move) instead of a full reset, so the scroll position survives searching, deleting and undoing.
+- Dragging a cue past its neighbours re-sorts the list by start time immediately, without resetting the scroll position.
+- Seeking while dragging the playhead no longer hits the playback engine on every pointer move: audio-only sessions defer the seek to release, video sessions refresh the preview at ~10 fps.
+- Position and duration labels are only re-formatted when their displayed value changes.
+- Publishing is trimmed by default (`-PublishTrimmed:$false` to disable), reducing the self-contained package by roughly 57%.
+- Hover and pressed states across menus, window buttons and combo boxes use a unified translucent wash color.
+- README is now English by default, with a Chinese translation in `README.zh-CN.md`.
+
+### Fixed
+
+- The international edition now uses its own settings file instead of sharing the China edition's settings.
+- Seeking or resuming playback past the end of the media no longer misbehaves.
+- Deleting a cue selects the adjacent cue instead of jumping back to the first row.
+- Hover/pressed highlighting no longer overrides each other's colors on window buttons.
+
+[0.1.0]: https://github.com/ke1020/SubCraft/releases/tag/v0.1.0
