@@ -22,9 +22,8 @@
   生成依赖 .NET 运行时的包（默认自包含）。
 
 .PARAMETER PublishTrimmed
-  裁切未使用代码（自包含包体积约降 40%~57%）。
-  裁切相关的兼容开关（JSON 反射、COM 互操作、NAudio 程序集保留）已写在 SubCraft.App.csproj 中，
-  只需打开本开关即可。
+  裁切未使用代码（默认开启，自包含包体积约降 40%~57%）；传 -PublishTrimmed:$false 关闭。
+  裁切相关的兼容开关（JSON 反射、COM 互操作、NAudio 程序集保留）已写在 SubCraft.App.csproj 中。
 
 .PARAMETER OutputRoot
   产物根目录，默认 <仓库>\publish。
@@ -40,14 +39,14 @@
   ./publish.ps1 -Rids win-x64 -Zip
   ./publish.ps1 -FrameworkDependent
   ./publish.ps1 -Edition intl -Kind audio
-  ./publish.ps1 -PublishTrimmed -Zip
+  ./publish.ps1 -PublishTrimmed:$false -Zip  # 关闭裁切
 #>
 param(
   [string[]]$Rids = @('win-x64'),
   [ValidateSet('all', 'cn', 'intl')][string]$Edition = 'all',
   [ValidateSet('all', 'video', 'audio')][string]$Kind = 'all',
   [switch]$FrameworkDependent,
-  [switch]$PublishTrimmed,
+  [bool]$PublishTrimmed = $true,
   [string]$OutputRoot = '',
   [string]$LibVlcRoot = '',
   [switch]$Zip
