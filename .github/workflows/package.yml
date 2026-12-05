@@ -88,12 +88,12 @@ jobs:
           }
 
           $parts = [System.Collections.Generic.List[string]]::new()
-          $parts.Add('**Which download should I pick?** In mainland China take a package without `intl` in its name; elsewhere take the one with `intl`. Pick `video` if you preview subtitles against video, `audio` for a smaller download. Full comparison: https://github.com/ke1020/SubCraft/blob/master/docs/editions.md.')
+          $parts.Add('**Which download should I pick?** In mainland China take a package without `intl` in its name; elsewhere take the one with `intl`. Pick `video` if you preview subtitles against video, `audio` for a smaller download. Full comparison: <https://github.com/ke1020/SubCraft/blob/master/docs/editions.md>.')
           $parts.Add('')
           $parts.Add('<details>')
           $parts.Add('<summary>简体中文</summary>')
           $parts.Add('')
-          $parts.Add('**该下载哪个版本？** 中国大陆选文件名不含 `intl` 的包，其它地区选含 `intl` 的包；需要对照视频画面选 `video`，纯音频可用更小的 `audio`。完整对比见 https://github.com/ke1020/SubCraft/blob/master/docs/editions.zh-CN.md。')
+          $parts.Add('**该下载哪个版本？** 中国大陆选文件名不含 `intl` 的包，其它地区选含 `intl` 的包；需要对照视频画面选 `video`，纯音频可用更小的 `audio`。完整对比见 <https://github.com/ke1020/SubCraft/blob/master/docs/editions.zh-CN.md>。')
           $parts.Add('')
           $parts.Add('</details>')
           if ($en) {
