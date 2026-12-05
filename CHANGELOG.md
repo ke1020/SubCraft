@@ -4,6 +4,24 @@ All notable changes to SubCraft are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-12-05
+
+### Added
+
+- Faster startup: the playback engine (LibVLC or WASAPI) is created when the first media file is loaded instead of at launch, and the system font list is enumerated only when the font dropdown is first opened.
+- Edition comparison docs (`docs/editions.md`, `docs/editions.zh-CN.md`) and a Chinese changelog (`CHANGELOG.zh-CN.md`).
+- Release notes are now generated from the changelogs, with bilingual guidance on which package to download.
+
+### Changed
+
+- The China edition checks for updates through a static manifest on Gitee (`update.json`) instead of the GitHub release API; manifests may carry `publishedAt`.
+- Update downloads prefer the package matching the current edition, and the `video` package within that edition.
+- The documentation now says "China edition" instead of "domestic edition".
+
+### Fixed
+
+- The international edition's update link no longer points at the China audio package.
+
 ## [0.1.0] - 2026-12-04
 
 First public release.
@@ -44,4 +62,5 @@ First public release.
 - Deleting a cue selects the adjacent cue instead of jumping back to the first row.
 - Hover/pressed highlighting no longer overrides each other's colors on window buttons.
 
+[0.1.1]: https://github.com/ke1020/SubCraft/releases/tag/v0.1.1
 [0.1.0]: https://github.com/ke1020/SubCraft/releases/tag/v0.1.0

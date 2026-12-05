@@ -5,9 +5,9 @@
 [![Release](https://img.shields.io/github/v/release/ke1020/SubCraft?display_name=tag&sort=semver)](https://github.com/ke1020/SubCraft/releases)
 [![License](https://img.shields.io/github/license/ke1020/SubCraft)](LICENSE)
 
-SubCraft 是一个本地字幕编辑器：打开已有字幕，对照视频或音频预览，在列表与时间轴上精修文本和时轴，再导出为 SRT / WebVTT / ASS。基于 Avalonia 12 + .NET 10，采用 MVVM 架构；提供国内版（默认中文）和国际版（默认英文）两种版本档。
+SubCraft 是一个本地字幕编辑器：打开已有字幕，对照视频或音频预览，在列表与时间轴上精修文本和时轴，再导出为 SRT / WebVTT / ASS。基于 Avalonia 12 + .NET 10，采用 MVVM 架构；提供中国版（默认中文）和国际版（默认英文）两种版本档。
 
-> 当前版本 0.1.0。SubCraft 本身**不提供语音识别、字幕生成或 AI 翻译**，它负责把已有字幕调准、调好、导出。
+> 当前版本 0.1.1。SubCraft 本身**不提供语音识别、字幕生成或 AI 翻译**，它负责把已有字幕调准、调好、导出。
 
 发布记录见 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -82,7 +82,7 @@ Web 版：<https://gitee.com/xkpro/sub-craft-web>（镜像：<https://github.com
 
 设置即时保存，位于 `%APPDATA%\SubCraft\`：
 
-- 国内版：`settings.json`
+- 中国版：`settings.json`
 - 国际版：`settings.intl.json`（两个版本档各自独立，互不干扰）
 
 版本信息来自程序目录下的 `subcraft.json`（由 `subcraft.cn.json` 或 `subcraft.intl.json` 复制而来）：`defaultLanguage`（默认界面语言）、`officialWebsite`（官网）、`usageDocs`（使用文档）、`updateManifest`（版本检测地址，按 GitHub Release latest 格式解析 `tag_name` / `html_url` / `body` / `assets`），其余为版本档标识、应用名、版本号与仓库地址。界面语言包位于 `lang/zh-CN.json`、`lang/en-US.json`，缺失时回退中文。

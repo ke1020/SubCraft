@@ -7,7 +7,7 @@ English | [简体中文](README.zh-CN.md)
 
 SubCraft is a local subtitle editor: open an existing subtitle file, check it against video or audio playback, fine-tune the text and timing in the list and on the timeline, then export to SRT / WebVTT / ASS. It is built with Avalonia 12 + .NET 10 on MVVM and ships as two editions: China (Chinese UI by default) and International (English UI by default).
 
-> Current version 0.1.0. SubCraft does **not** do speech recognition, subtitle generation or AI translation; it is here to make subtitles you already have accurate and pleasant to read.
+> Current version 0.1.1. SubCraft does **not** do speech recognition, subtitle generation or AI translation; it is here to make subtitles you already have accurate and pleasant to read.
 
 Release history: [CHANGELOG.md](CHANGELOG.md).
 

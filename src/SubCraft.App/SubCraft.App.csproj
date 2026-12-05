@@ -6,7 +6,7 @@
     <RootNamespace>SubCraft</RootNamespace>
     <AssemblyName>SubCraft</AssemblyName>
     <AssemblyName Condition="'$(EnableVideo)' == 'false'">SubCraft.Audio</AssemblyName>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <ApplicationIcon>Assets\icons\logo.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

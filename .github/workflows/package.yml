@@ -62,23 +62,64 @@ jobs:
           path: publish/win-x64/*.zip
           if-no-files-found: error
 
+      - name: Compose release notes
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME -replace '^v', ''
+
+          function Get-ChangelogSection([string]$Path) {
+            if (-not (Test-Path $Path)) { return '' }
+            $lines = Get-Content $Path -Encoding utf8
+            $section = [System.Collections.Generic.List[string]]::new()
+            $inside = $false
+            foreach ($line in $lines) {
+              if ($line -match ('^##\s+\[' + [regex]::Escape($version) + '\]')) { $inside = $true; continue }
+              if ($inside -and $line -match '^##\s') { break }
+              if ($inside) { $section.Add($line) }
+            }
+            return ($section -join "`n").Trim()
+          }
+
+          $en = Get-ChangelogSection 'CHANGELOG.md'
+          $zh = Get-ChangelogSection 'CHANGELOG.zh-CN.md'
+          if (-not $en -and -not $zh) {
+            throw "CHANGELOG 缺少 $version 的条目，请先补写发布说明。"
+          }
+
+          $parts = [System.Collections.Generic.List[string]]::new()
+          $parts.Add('**Which download should I pick?** In mainland China take a package without `intl` in its name; elsewhere take the one with `intl`. Pick `video` if you preview subtitles against video, `audio` for a smaller download. Full comparison: https://github.com/ke1020/SubCraft/blob/master/docs/editions.md.')
+          $parts.Add('')
+          $parts.Add('<details>')
+          $parts.Add('<summary>简体中文</summary>')
+          $parts.Add('')
+          $parts.Add('**该下载哪个版本？** 中国大陆选文件名不含 `intl` 的包，其它地区选含 `intl` 的包；需要对照视频画面选 `video`，纯音频可用更小的 `audio`。完整对比见 https://github.com/ke1020/SubCraft/blob/master/docs/editions.zh-CN.md。')
+          $parts.Add('')
+          $parts.Add('</details>')
+          if ($en) {
+            $parts.Add('')
+            $parts.Add('---')
+            $parts.Add('')
+            $parts.Add($en)
+          }
+          if ($zh) {
+            $parts.Add('')
+            $parts.Add('<details>')
+            $parts.Add('<summary>简体中文（更新内容）</summary>')
+            $parts.Add('')
+            $parts.Add($zh)
+            $parts.Add('')
+            $parts.Add('</details>')
+          }
+          $parts.Add('')
+          $parts.Add("**Full Changelog**: https://github.com/ke1020/SubCraft/commits/$env:GITHUB_REF_NAME")
+
+          Set-Content -Path 'release-body.md' -Value ($parts -join "`n") -Encoding utf8NoBOM
+
       - name: Create release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: release/*.zip
-          body: |
-            ## Which file should I download?
+          body_path: release-body.md
 
-            | Your location | Subtitle type | Download |
-            | --- | --- | --- |
-            | In mainland China | Video | `subcraft-cn-video-win-x64-${{ github.ref_name }}.zip` |
-            | In mainland China | Audio only | `subcraft-cn-audio-win-x64-${{ github.ref_name }}.zip` |
-            | Outside mainland China | Video | `subcraft-intl-video-win-x64-${{ github.ref_name }}.zip` |
-            | Outside mainland China | Audio only | `subcraft-intl-audio-win-x64-${{ github.ref_name }}.zip` |
-
-            - In mainland China? Pick the **China** edition (starts in Chinese); elsewhere pick the **International** edition (starts in English). The UI language can be switched in Settings at any time.
-            - Editing subtitles against a video? Pick a **video** package — it bundles LibVLC and plays video out of the box. Audio-only work can use the smaller **audio** package.
-            - Everything runs on Windows 10/11 x64 and is portable: extract the zip and run `SubCraft.exe`, no installer needed.
-
-            **Full Changelog**: https://github.com/ke1020/SubCraft/commits/${{ github.ref_name }}
