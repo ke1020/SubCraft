@@ -116,6 +116,12 @@ jobs:
 
           Set-Content -Path 'release-body.md' -Value ($parts -join "`n") -Encoding utf8NoBOM
 
+          # 裸链接紧邻中文标点时，GitHub 会把标点算进 URL；这里直接拦下，避免发出坏链接。
+          $bad = Select-String -Path 'release-body.md' -Pattern 'https?://[^\s<>)]*[。，、；：！？）】》]' -AllMatches
+          if ($bad) {
+            throw "发布说明中的链接紧邻中文标点：$($bad.Line)"
+          }
+
       - name: Create release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
