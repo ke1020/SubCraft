@@ -414,6 +414,12 @@ public partial class SubtitleEditorWindow : ChromeWindow
             return;
         }
 
+        // 绑定初始化也会改文本；此时输入框没焦点、下拉没展开，不必枚举系统字体。
+        if (!AssFontQueryBox.IsFocused && !AssFontPopup.IsOpen)
+        {
+            return;
+        }
+
         viewModel.RefreshAssFontMatches();
         AssFontPopup.IsOpen = viewModel.AssFontMatches.Count > 0 && AssFontQueryBox.IsFocused;
     }

@@ -483,8 +483,6 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
 
         settings.Changed += OnSettingsChanged;
 
-        CreateAudioPlayback();
-
         UpdateLayoutMetrics();
         UpdateDuration();
         TimelineViewSpan = Duration;
@@ -494,17 +492,27 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         _localization.LanguageChanged += OnLanguageChanged;
     }
 
-    private void CreateAudioPlayback()
+    /// <summary>
+    /// 首次载入媒体时才创建播放引擎：LibVLC 初始化要加载原生库并扫描插件，
+    /// 放在启动路径上会白白拖慢开窗（音频版则省去无谓的 WASAPI 对象）。
+    /// </summary>
+    private bool EnsureAudioPlayback()
     {
+        if (_audio is not null)
+        {
+            return true;
+        }
+
         if (!_mediaFactory.IsSupported)
         {
-            return;
+            return false;
         }
 
         _audio = _mediaFactory.Create();
         _audio.PositionChanged += OnAudioPositionChanged;
         _audio.PlaybackEnded += OnAudioPlaybackEnded;
         _audio.FrameChanged += OnMediaFrameChanged;
+        return true;
     }
 
     /// <summary>把设置实例回填到所有绑定字段；调用方负责置 _suppressSettingsWrites。</summary>
@@ -545,6 +553,8 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
     public IReadOnlyList<string> AssFonts => _assFonts ??= AssStyleSettings.GetInstalledFonts();
 
     private IReadOnlyList<string>? _assFonts;
+    private bool _systemFontsResolved;
+    private bool _suppressAssFontMatches;
 
     public ObservableCollection<AssSchemeOption> AssSchemeOptions { get; } = [];
 
@@ -615,11 +625,18 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
     /// <summary>按输入过滤后的字体候选（字体搜索框的下拉列表）。</summary>
     public ObservableCollection<string> AssFontMatches { get; } = [];
 
-    partial void OnAssFontQueryChanged(string value) => RefreshAssFontMatches();
+    partial void OnAssFontQueryChanged(string value)
+    {
+        if (!_suppressAssFontMatches)
+        {
+            RefreshAssFontMatches();
+        }
+    }
 
     /// <summary>按当前输入刷新候选字体；空输入时列出全部字体。</summary>
     public void RefreshAssFontMatches()
     {
+        EnsureSystemFontsResolved();
         AssFontMatches.Clear();
         var query = AssFontQuery?.Trim() ?? string.Empty;
         foreach (var font in AssFonts)
@@ -634,10 +651,43 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
     /// <summary>列出全部字体（下拉按钮点开时用，忽略当前输入）。</summary>
     public void ShowAllAssFonts()
     {
+        EnsureSystemFontsResolved();
         AssFontMatches.Clear();
         foreach (var font in AssFonts)
         {
             AssFontMatches.Add(font);
+        }
+    }
+
+    /// <summary>配置里的字体名直接用，不做系统字体校验。</summary>
+    private static string NormalizeAssFont(string? fontName)
+        => string.IsNullOrWhiteSpace(fontName) ? AssStyleSettings.DefaultFonts[0] : fontName;
+
+    /// <summary>
+    /// 第一次打开字体列表时才枚举系统字体（DirectWrite 枚举在启动路径上要几十到几百毫秒），
+    /// 同时把配置里保存的族名纠正成系统实际注册的名字。
+    /// </summary>
+    private void EnsureSystemFontsResolved()
+    {
+        if (_systemFontsResolved)
+        {
+            return;
+        }
+
+        _systemFontsResolved = true;
+        var previousWrites = _suppressSettingsWrites;
+        var previousMatches = _suppressAssFontMatches;
+        _suppressSettingsWrites = true;
+        _suppressAssFontMatches = true;
+        try
+        {
+            SelectedAssFont = ResolveAssFont(_settings.Current.AssStyle.FontName);
+            AssFontQuery = SelectedAssFont;
+        }
+        finally
+        {
+            _suppressSettingsWrites = previousWrites;
+            _suppressAssFontMatches = previousMatches;
         }
     }
 
@@ -715,10 +765,12 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
     private void ApplyAssStyle(AssStyleSettings ass)
     {
         var previous = _suppressSettingsWrites;
+        var previousMatches = _suppressAssFontMatches;
         _suppressSettingsWrites = true;
+        _suppressAssFontMatches = true;
         try
         {
-            SelectedAssFont = ResolveAssFont(ass.FontName);
+            SelectedAssFont = NormalizeAssFont(ass.FontName);
             AssFontQuery = SelectedAssFont;
             AssFontSize = ass.FontSize;
             AssBold = ass.Bold;
@@ -733,6 +785,7 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         finally
         {
             _suppressSettingsWrites = previous;
+            _suppressAssFontMatches = previousMatches;
         }
     }
 
@@ -1105,7 +1158,6 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
 
         _audio?.Dispose();
         _audio = null;
-        CreateAudioPlayback();
 
         FileName = _localization.Get("App.Untitled");
         HasMedia = false;
@@ -1413,9 +1465,9 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
         IsAudioLoading = true;
         try
         {
-            if (_audio is not null)
+            if (EnsureAudioPlayback() && _audio is { } audio)
             {
-                IsAudioLoaded = await _audio.LoadAsync(path);
+                IsAudioLoaded = await audio.LoadAsync(path);
             }
 
             if (!IsAudioLoaded)
