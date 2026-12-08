@@ -42,10 +42,33 @@ mkdir -p "$stage/opt/subcraft" "$stage/usr/bin" "$stage/usr/share/applications" 
          "$stage/usr/share/pixmaps" "$stage/DEBIAN"
 cp -a "$publish_dir"/. "$stage/opt/subcraft/"
 chmod 755 "$stage/opt/subcraft/SubCraft"
-# 入口是脚本而不是软链：发行版的 vlc 包只装 libvlc.so.5，脚本负责补出无版本号的名字。
+# 安装后在 /opt/subcraft 补出系统 libvlc 的软链：.NET 按可执行文件目录找库，
+# 而发行版的 vlc 包只提供 libvlc.so.5。
+mkdir -p "$stage/opt/subcraft/tools"
+install -m 755 "$here/link-libvlc.sh" "$stage/opt/subcraft/tools/link-libvlc.sh"
 install -m 755 "$here/subcraft-launcher.sh" "$stage/usr/bin/subcraft"
 install -m 644 "$here/subcraft.desktop" "$stage/usr/share/applications/subcraft.desktop"
 install -m 644 "$icon" "$stage/usr/share/pixmaps/subcraft.png"
+
+# 安装脚本与卸载时的清理（卸载阶段文件已删除，所以清理写死路径，不依赖随包脚本）。
+cat > "$stage/DEBIAN/postinst" <<'POSTINST'
+#!/bin/sh
+set -e
+if [ "$1" = configure ] && [ -x /opt/subcraft/tools/link-libvlc.sh ]; then
+    /opt/subcraft/tools/link-libvlc.sh || true
+fi
+exit 0
+POSTINST
+cat > "$stage/DEBIAN/postrm" <<'POSTRM'
+#!/bin/sh
+set -e
+if [ "$1" = remove ] || [ "$1" = purge ]; then
+    rm -f /opt/subcraft/libvlc /opt/subcraft/libvlc.so /opt/subcraft/libvlc.so.5 \
+          /opt/subcraft/libvlccore /opt/subcraft/libvlccore.so /opt/subcraft/libvlccore.so.9
+fi
+exit 0
+POSTRM
+chmod 755 "$stage/DEBIAN/postinst" "$stage/DEBIAN/postrm"
 
 mkdir -p "$out_dir"
 

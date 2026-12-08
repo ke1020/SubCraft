@@ -23,6 +23,18 @@ working.
 mkdir -p %{buildroot}
 cp -a %{_sourcedir}/. %{buildroot}/
 
+%post
+if [ -x /opt/subcraft/tools/link-libvlc.sh ]; then
+    /opt/subcraft/tools/link-libvlc.sh || :
+fi
+
+%postun
+# 升级时 %postun 在新包的 %post 之后执行，只在最终卸载（$1 == 0）时清理软链。
+if [ "$1" -eq 0 ]; then
+    rm -f /opt/subcraft/libvlc /opt/subcraft/libvlc.so /opt/subcraft/libvlc.so.5 \
+          /opt/subcraft/libvlccore /opt/subcraft/libvlccore.so /opt/subcraft/libvlccore.so.9
+fi
+
 %files
 /opt/subcraft
 %{_bindir}/subcraft

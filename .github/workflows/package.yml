@@ -56,12 +56,14 @@ jobs:
           done
 
       # 冒烟测试：按真实用户方式装包（发行版的 libvlc 只有 libvlc.so.5），
-      # 再跑 `subcraft --libvlc-probe`；入口脚本没能补出 libvlc.so 时这一步会失败。
+      # 先直接跑主程序验证 postinst 补出的软链，再验证 /usr/bin/subcraft 入口脚本。
       - name: Smoke test LibVLC loading
         shell: bash
         run: |
           set -euo pipefail
           sudo apt-get install -y ./dist/subcraft-cn_*_amd64.deb
+          ls -l /opt/subcraft/libvlc* || true
+          /opt/subcraft/SubCraft --libvlc-probe
           subcraft --libvlc-probe
 
       - name: Upload artifacts
