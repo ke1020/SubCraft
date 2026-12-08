@@ -22,7 +22,7 @@ public interface ILocalizationService
 }
 
 /// <summary>
-/// 轻量本地化：语言表为 lang/*.json，运行时注入 ResourceDictionary，
+/// 轻量本地化：语言表以嵌入资源 lang/*.json 固化进程序集，运行时注入 ResourceDictionary，
 /// XAML 用 DynamicResource 绑定，代码用 Get(key) 取文案。
 /// </summary>
 public sealed class LocalizationService : ILocalizationService
@@ -88,13 +88,13 @@ public sealed class LocalizationService : ILocalizationService
     {
         try
         {
-            var path = Path.Combine(AppContext.BaseDirectory, "subcraft.json");
-            if (!File.Exists(path))
+            var json = EmbeddedConfig.ReadText("subcraft.json");
+            if (json is null)
             {
                 return null;
             }
 
-            using var document = JsonDocument.Parse(File.ReadAllText(path));
+            using var document = JsonDocument.Parse(json);
             return document.RootElement.TryGetProperty("defaultLanguage", out var value)
                 ? value.GetString()
                 : null;
@@ -112,19 +112,17 @@ public sealed class LocalizationService : ILocalizationService
             return cached;
         }
 
-        var directory = Path.Combine(AppContext.BaseDirectory, "lang");
-        var path = Path.Combine(directory, language + ".json");
-        if (!File.Exists(path))
-        {
-            path = Path.Combine(directory, "zh-CN.json");
-        }
+        var json = EmbeddedConfig.ReadText("lang." + language + ".json")
+                   ?? EmbeddedConfig.ReadText("lang.zh-CN.json");
 
         Dictionary<string, string> strings = [];
         try
         {
-            if (File.Exists(path))
+            if (json is not null)
             {
-                strings = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(path))
+                strings = JsonSerializer.Deserialize<Dictionary<string, string>>(
+                              json,
+                              AppJsonContext.Default.DictionaryStringString)
                           ?? [];
             }
         }

@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace SubCraft.Services;
 
-/// <summary>版本档信息（来自输出目录的 subcraft.json，自 subcraft.cn.json 或 subcraft.intl.json 复制）。</summary>
+/// <summary>版本档信息（嵌入资源 SubCraft.Resources.subcraft.json，构建时由 subcraft.cn.json 或 subcraft.intl.json 固化）。</summary>
 public sealed record EditionInfo(
     string Edition,
     string Name,
@@ -18,12 +18,12 @@ public sealed record EditionInfo(
     {
         try
         {
-            var path = Path.Combine(AppContext.BaseDirectory, "subcraft.json");
-            if (File.Exists(path))
+            var json = EmbeddedConfig.ReadText("subcraft.json");
+            if (json is not null)
             {
                 var info = JsonSerializer.Deserialize<EditionInfo>(
-                    File.ReadAllText(path),
-                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                    json,
+                    AppJsonContext.Default.EditionInfo);
                 if (info is not null)
                 {
                     return info;
