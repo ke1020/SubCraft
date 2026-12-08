@@ -80,6 +80,8 @@ internal sealed class LibVlcMediaPlayback : IMediaPlayback
 
     public IImage? Frame { get; private set; }
 
+    public string? BackendError { get; private set; }
+
     public event EventHandler<TimeSpan>? PositionChanged;
 
     public event EventHandler? PlaybackEnded;
@@ -125,6 +127,7 @@ internal sealed class LibVlcMediaPlayback : IMediaPlayback
         catch (Exception ex) when (ex is VLCException or DllNotFoundException or InvalidOperationException
                                        or ArgumentException or EntryPointNotFoundException)
         {
+            BackendError = ex.Message;
             ReleaseMedia();
             return false;
         }
@@ -260,10 +263,12 @@ internal sealed class LibVlcMediaPlayback : IMediaPlayback
             };
 
             _libVlc = new LibVLC(options.ToArray());
+            BackendError = null;
         }
-        catch (Exception ex) when (ex is VLCException or DllNotFoundException or InvalidOperationException
-                                       or EntryPointNotFoundException or TypeInitializationException)
+        catch (Exception ex)
         {
+            // 原生库加载失败是最常见的降级原因，原因记下来给界面提示用。
+            BackendError = string.IsNullOrWhiteSpace(ex.Message) ? ex.GetType().Name : ex.Message;
             _libVlc = null;
         }
     }

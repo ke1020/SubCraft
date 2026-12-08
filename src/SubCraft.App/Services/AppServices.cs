@@ -189,6 +189,9 @@ public interface IMediaPlayback : IDisposable
 
     bool SupportsVideo { get; }
 
+    /// <summary>播放后端自身的故障原因（如 LibVLC 原生库加载失败），供界面提示用；正常时为 null。</summary>
+    string? BackendError { get; }
+
     TimeSpan Duration { get; }
 
     TimeSpan Position { get; }
@@ -253,6 +256,8 @@ internal sealed class AudioPlayback : IMediaPlayback
     public bool HasVideo => false;
 
     public bool SupportsVideo => false;
+
+    public string? BackendError => null;
 
     public TimeSpan Duration => _reader?.TotalTime ?? TimeSpan.Zero;
 

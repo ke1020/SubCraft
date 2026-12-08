@@ -100,6 +100,8 @@ The deb and rpm packages install `/usr/bin/subcraft` as a small launcher script 
 
 On Fedora, H.264/AAC playback additionally needs the RPM Fusion `vlc-plugins-freeworld` package (or `libavcodec-freeworld`); Fedora's own VLC plugin packages omit those decoders.
 
+To diagnose a machine where video still will not decode, run `subcraft --libvlc-probe`: it prints the version, `LD_LIBRARY_PATH`, the loader's own error for each candidate library name, the located runtime, and whether LibVLC initializes. It exits with a non-zero status when initialization fails, so CI runs it against the freshly built deb.
+
 Official release packages bundle a trimmed LibVLC runtime and work out of the box. When building yourself, prepare the runtime with the installer CLI first:
 
 ```powershell

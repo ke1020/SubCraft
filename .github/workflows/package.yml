@@ -53,6 +53,15 @@ jobs:
             bash packaging/linux/build-packages.sh "out/$edition" "$version" "$edition" dist
           done
 
+      # 冒烟测试：按真实用户方式装包（发行版的 libvlc 只有 libvlc.so.5），
+      # 再跑 `subcraft --libvlc-probe`；入口脚本没能补出 libvlc.so 时这一步会失败。
+      - name: Smoke test LibVLC loading
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y ./dist/subcraft-cn_*_amd64.deb
+          subcraft --libvlc-probe
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:

@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The NAudio fallback used when LibVLC is unavailable no longer crashes under NativeAOT; it writes audio through a winmm output with hand-managed WAVEHDR buffers, and playback position now reaches the full duration at the end of a file.
 - Opening a video in the Linux packages no longer fails with "unable to decode": distribution VLC packages only ship `libvlc.so.5` while LibVLCSharp loads the library by its bare name, so `/usr/bin/subcraft` is now a launcher that links `libvlc.so` into a cache directory and adds it to `LD_LIBRARY_PATH`. The message shown when the video backend is missing now points at installing the system VLC. Fedora additionally needs the RPM Fusion `vlc-plugins-freeworld` plugins for H.264/AAC.
+- New `subcraft --libvlc-probe` self-check: it prints the version, `LD_LIBRARY_PATH`, the loader's error for each candidate library name, the located runtime and whether LibVLC initializes; the in-app message for a missing backend now carries the underlying reason. CI installs the built deb and runs the probe.
 
 ## [0.1.1] - 2026-12-05
 

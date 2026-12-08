@@ -63,6 +63,7 @@
   "Error.SaveSubtitle": "Failed to save subtitles: {0}",
   "Error.DecodeAudio": "Unable to decode this media's audio; switched to silent preview.",
   "Error.NoVideoBackend": "No usable LibVLC video components; the preview is silent. Install the system VLC runtime and reopen the media.",
+  "Error.NoVideoBackendDetail": "No usable LibVLC video components; the preview is silent. Install the system VLC runtime and reopen the media. Reason: {0}",
   "Error.AudioPlayback": "Audio playback failed.",
   "Dialog.OpenSubtitle": "Open subtitles",
   "Dialog.SubtitleFiles": "Subtitle files",

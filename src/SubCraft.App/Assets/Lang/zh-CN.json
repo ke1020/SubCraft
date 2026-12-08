@@ -63,6 +63,7 @@
   "Error.SaveSubtitle": "保存字幕失败：{0}",
   "Error.DecodeAudio": "无法解码该媒体的音频，已切换为静音预览。",
   "Error.NoVideoBackend": "未找到可用的 LibVLC 视频组件，仅能静音预览；安装系统 VLC 后重新打开媒体。",
+  "Error.NoVideoBackendDetail": "未找到可用的 LibVLC 视频组件，仅能静音预览；安装系统 VLC 后重新打开媒体。原因：{0}",
   "Error.AudioPlayback": "音频播放失败。",
   "Dialog.OpenSubtitle": "打开字幕",
   "Dialog.SubtitleFiles": "字幕文件",
