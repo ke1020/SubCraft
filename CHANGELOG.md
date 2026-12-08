@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- The deb and rpm packages now ship a complete LibVLC runtime under `/opt/subcraft/libvlc/lib` (libraries plus the plugin tree, collected on Ubuntu 24.04, whose `libavcodec` includes the H.264/HEVC decoders): video preview works right after installation on Fedora, Debian and Ubuntu alike, with no VLC packages or RPM Fusion codecs to install. `VLC_PLUGIN_PATH` is pointed at the bundled plugins before LibVLC starts, and every bundled library carries a `$ORIGIN` rpath, so `LD_LIBRARY_PATH` is not needed. The rpm no longer recommends `libavcodec-freeworld`, and the deb no longer recommends `libvlc5` / `vlc-plugin-base`; the symlink fallback still applies when no bundled runtime is present.
+- The deb and rpm packages now ship a complete LibVLC runtime under `/opt/subcraft/libvlc-runtime/lib` (libraries plus the plugin tree, collected on Ubuntu 24.04, whose `libavcodec` includes the H.264/HEVC decoders): video preview works right after installation on Fedora, Debian and Ubuntu alike, with no VLC packages or RPM Fusion codecs to install. Every bundled library carries an `$ORIGIN` rpath and `VLC_PLUGIN_PATH` points at the bundled plugins, so no `LD_LIBRARY_PATH` is needed; the `libvlc` / `libvlc.so` / `libvlc.so.5` symlinks in `/opt/subcraft` now point at the bundled copy (LibVLCSharp rejects a custom directory on Linux), with the system library kept as a fallback. The rpm no longer recommends `libavcodec-freeworld`, and the deb no longer recommends `libvlc5` / `vlc-plugin-base`.
 
 ### Fixed
 

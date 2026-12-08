@@ -8,7 +8,7 @@ SubCraft 的重要变更都记录在此文件。
 
 ### 变更
 
-- deb 与 rpm 包内置完整的 LibVLC 运行时（`/opt/subcraft/libvlc/lib`，库加插件目录，取自 Ubuntu 24.04，其 `libavcodec` 含 H.264/HEVC 解码器）：Fedora、Debian、Ubuntu 装好即可预览视频，不用再装 VLC 或 RPM Fusion 的 freeworld 解码器。启动 LibVLC 前会把 `VLC_PLUGIN_PATH` 指向包内插件目录，包内每个库都写了 `$ORIGIN` 相对搜索路径，因此不依赖 `LD_LIBRARY_PATH`。rpm 不再弱依赖 `libavcodec-freeworld`，deb 不再建议装 `libvlc5` / `vlc-plugin-base`；没有自带运行时（例如自己从源码构建）时仍走系统软链的回退路径。
+- deb 与 rpm 包内置完整的 LibVLC 运行时（`/opt/subcraft/libvlc-runtime/lib`，库加插件目录，取自 Ubuntu 24.04，其 `libavcodec` 含 H.264/HEVC 解码器）：Fedora、Debian、Ubuntu 装好即可预览视频，不用再装 VLC 或 RPM Fusion 的 freeworld 解码器。包内每个库都写了 `$ORIGIN` 相对搜索路径，`VLC_PLUGIN_PATH` 指向包内插件目录，因此不依赖 `LD_LIBRARY_PATH`；`/opt/subcraft` 下的 `libvlc` / `libvlc.so` / `libvlc.so.5` 软链改为指向包内副本（LibVLCSharp 在 Linux 上不接受自定义运行时目录），系统库仍作为回退。rpm 不再弱依赖 `libavcodec-freeworld`，deb 不再建议装 `libvlc5` / `vlc-plugin-base`。
 
 ### 修复
 

@@ -20,6 +20,33 @@ public sealed record LibVlcRuntime(string LibraryDirectory, string LibraryPath, 
             Environment.SetEnvironmentVariable(PluginsVariable, PluginsDirectory);
         }
     }
+
+    /// <summary>
+    /// 初始化原生库，必须在创建 LibVLC 之前调用：设置插件目录，并在 Linux 上先按绝对路径
+    /// 把自带的 libvlc 载进进程。LibVLCSharp 在 Linux 上拒绝自定义运行时目录（只认默认搜索
+    /// 路径），名字解析又会被系统的 libvlc.so.5 抢先，所以先载入包内副本，后续按名字加载
+    /// 会复用同一个对象；它的 $ORIGIN 相对路径也能把依赖都指向包内目录。
+    /// </summary>
+    public void Prepare()
+    {
+        ApplyEnvironment();
+
+        if (OperatingSystem.IsLinux() && Path.IsPathRooted(LibraryPath))
+        {
+            try
+            {
+                NativeLibrary.Load(LibraryPath);
+            }
+            catch (Exception ex) when (ex is DllNotFoundException or BadImageFormatException)
+            {
+                // 预加载失败不算错：后面按名字加载还会再试一次，失败原因也会由它报出来。
+            }
+        }
+    }
+
+    /// <summary>交给 LibVLCSharp 的运行时目录：只有 Windows/macOS 支持自定义目录，Linux 必须传 null。</summary>
+    public string? DirectoryArgument
+        => OperatingSystem.IsLinux() || LibraryDirectory.Length == 0 ? null : LibraryDirectory;
 }
 
 /// <summary>
@@ -63,9 +90,10 @@ public static class LibVlcRuntimeLocator
 
         var baseDirectory = AppContext.BaseDirectory;
         candidates.Add(Path.Combine(baseDirectory, "libvlc"));
-        // 包内自带的运行时放在 libvlc/lib（与发行版的 /usr/lib/<triplet> 同布局，
+        // 包内自带的运行时放在 libvlc-runtime/lib（与发行版的 /usr/lib/<triplet> 同布局，
         // 插件在其下的 vlc/plugins），由 FindPlugins 的 "vlc/plugins" 候选命中。
-        candidates.Add(Path.Combine(baseDirectory, "libvlc", "lib"));
+        // 目录名不能叫 libvlc：/opt/subcraft/libvlc 会被当成裸库名的候选去 dlopen。
+        candidates.Add(Path.Combine(baseDirectory, "libvlc-runtime", "lib"));
         if (rid is not null)
         {
             candidates.Add(Path.Combine(baseDirectory, "libvlc", rid));

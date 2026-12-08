@@ -47,16 +47,16 @@ chmod 755 "$stage/opt/subcraft/SubCraft"
 
 # 自带 LibVLC 运行时（库 + 插件）：用户不用再从 RPM Fusion 装 freeworld 解码器。
 # 布局与发行版一致（lib/ 下放库，lib/vlc/plugins 放插件），程序按目录加载。
+# 目录名不能叫 libvlc：/opt/subcraft/libvlc 会被 .NET 当成裸库名的候选去 dlopen。
 if [[ -n "$bundle_dir" ]]; then
     [[ -d "$bundle_dir/lib" ]] || { echo "LibVLC 运行时目录不完整：$bundle_dir/lib" >&2; exit 1; }
-    mkdir -p "$stage/opt/subcraft/libvlc"
-    cp -a "$bundle_dir/lib" "$stage/opt/subcraft/libvlc/lib"
+    mkdir -p "$stage/opt/subcraft/libvlc-runtime"
+    cp -a "$bundle_dir/lib" "$stage/opt/subcraft/libvlc-runtime/lib"
 fi
 
 # 没有自带运行时（或自带运行时加载失败）时，安装脚本在 /opt/subcraft 补出系统 libvlc 的软链：
 # .NET 按可执行文件目录找库，而发行版的 vlc 包只提供 libvlc.so.5。
-mkdir -p "$stage/opt/subcraft/tools"
-install -m 755 "$here/link-libvlc.sh" "$stage/opt/subcraft/tools/link-libvlc.sh"
+mkdir -p "$stage/opt/subcraft/tools"install -m 755 "$here/link-libvlc.sh" "$stage/opt/subcraft/tools/link-libvlc.sh"
 install -m 755 "$here/subcraft-launcher.sh" "$stage/usr/bin/subcraft"
 install -m 644 "$here/subcraft.desktop" "$stage/usr/share/applications/subcraft.desktop"
 install -m 644 "$icon" "$stage/usr/share/pixmaps/subcraft.png"
@@ -74,9 +74,9 @@ cat > "$stage/DEBIAN/postrm" <<'POSTRM'
 #!/bin/sh
 set -e
 if [ "$1" = remove ] || [ "$1" = purge ]; then
-    rm -f /opt/subcraft/libvlc.so /opt/subcraft/libvlc.so.5 \
+    rm -f /opt/subcraft/libvlc /opt/subcraft/libvlc.so /opt/subcraft/libvlc.so.5 \
           /opt/subcraft/libvlccore /opt/subcraft/libvlccore.so /opt/subcraft/libvlccore.so.9
-    rm -rf /opt/subcraft/libvlc
+    rm -rf /opt/subcraft/libvlc-runtime
 fi
 exit 0
 POSTRM

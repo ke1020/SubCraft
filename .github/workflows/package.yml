@@ -72,9 +72,9 @@ jobs:
                  -c:v libx264 -pix_fmt yuv420p -y /tmp/probe.mp4
           sudo apt-get purge -y libvlc5 libvlccore9 vlc-plugin-base vlc-data || true
           sudo apt-get install -y ./dist/subcraft-cn_*_amd64.deb
-          ls -l /opt/subcraft/libvlc/lib/libvlc.so.5
+          ls -l /opt/subcraft/libvlc* /opt/subcraft/libvlc-runtime/lib/libvlc.so.5
           # 顺带确认插件的解码库确实走包内副本（$ORIGIN 相对路径生效）。
-          ldd "$(find /opt/subcraft/libvlc/lib/vlc/plugins -name 'libavcodec_plugin.so' | head -n1)" | grep libavcodec || true
+          ldd "$(find /opt/subcraft/libvlc-runtime/lib/vlc/plugins -name 'libavcodec_plugin.so' | head -n1)" | grep libavcodec || true
           /opt/subcraft/SubCraft --libvlc-probe /tmp/probe.mp4
           subcraft --libvlc-probe /tmp/probe.mp4
 

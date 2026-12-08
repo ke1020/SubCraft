@@ -32,9 +32,9 @@ internal static class LibVlcProbe
 
         try
         {
-            runtime?.ApplyEnvironment();
+            runtime?.Prepare();
             // 完全限定：命名空间 SubCraft.Core 会盖住 LibVLCSharp.Shared.Core。
-            LibVLCSharp.Shared.Core.Initialize(runtime?.LibraryDirectory is { Length: > 0 } directory ? directory : null!);
+            LibVLCSharp.Shared.Core.Initialize(runtime?.DirectoryArgument!);
 
             var logs = new List<string>();
             using var libVlc = new LibVLC("--no-video-title-show");

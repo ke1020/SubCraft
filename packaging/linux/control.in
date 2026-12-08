@@ -12,6 +12,6 @@ Description: @SUMMARY@
  SubCraft is a local subtitle editor for checking and polishing existing
  subtitle files against media playback.
  .
- The package ships its own LibVLC runtime under /opt/subcraft/libvlc
+ The package ships its own LibVLC runtime under /opt/subcraft/libvlc-runtime
  (libraries plus plugins, including the H.264/HEVC decoders), so video
  preview works without installing VLC or extra codec packages.
