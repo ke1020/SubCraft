@@ -16,10 +16,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [0.1.2] - 2026-12-08
 
-### Added
-
-- Linux x64 packages in deb and rpm format (NativeAOT builds, launched from the application menu or the `subcraft` command); `package.yml` gains a `linux` job and attaches the Linux packages to the same release as the Windows zips.
-
 ### Removed
 
 - Releases now ship one package per edition (China and International). The extra lightweight package is gone: under NativeAOT it could not decode MP3 or MP4 audio (NAudio needs COM and non-blittable struct marshalling, which AOT does not support), so it only worked for WAV/AIFF.
@@ -27,8 +23,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - The NAudio fallback used when LibVLC is unavailable no longer crashes under NativeAOT; it writes audio through a winmm output with hand-managed WAVEHDR buffers, and playback position now reaches the full duration at the end of a file.
-- Opening a video in the Linux packages no longer fails: distribution VLC packages only ship `libvlc.so.5` while .NET resolves `DllImport("libvlc")` against the executable's directory, so the install script (`/opt/subcraft/tools/link-libvlc.sh`) creates unversioned symlinks next to the binary and the launcher re-runs it on every start, which also heals when VLC is installed later. The message shown when the backend is missing now points at installing the system VLC and carries the underlying reason. The rpm recommends RPM Fusion's `libavcodec-freeworld` so H.264/HEVC decoding works out of the box; if a conflict with an installed `libavcodec-free` makes dnf skip it, run `sudo dnf install libavcodec-freeworld --allowerasing`.
-- New `subcraft --libvlc-probe` self-check: it prints the version, `LD_LIBRARY_PATH`, the loader's error for each candidate library name, the located runtime and whether LibVLC initializes; the in-app message for a missing backend now carries the underlying reason. CI installs the built deb and runs the probe.
 
 ## [0.1.1] - 2026-12-05
 
