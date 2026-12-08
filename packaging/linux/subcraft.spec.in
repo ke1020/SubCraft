@@ -5,22 +5,18 @@ Summary: @SUMMARY@
 License: Apache-2.0
 URL: https://github.com/ke1020/SubCraft
 BuildArch: x86_64
-Recommends: vlc-plugins-base
-# Fedora/RPM Fusion 的 VLC 链接的是 ffmpeg-free，不含 H.264/HEVC 解码器；
-# 换成 freeworld 版 libavcodec 后 VLC 自带的 avcodec 插件即可解这些编码。
-Recommends: libavcodec-freeworld
 Conflicts: @CONFLICT@
-# 程序是 NativeAOT 单文件，交由发行版依赖声明，不在这里自动扫描 ELF 依赖
+# 程序是 NativeAOT 单文件，LibVLC 运行时随包自带走 /opt/subcraft/libvlc，
+# 由发行版依赖声明即可，不在这里自动扫描 ELF 依赖。
 AutoReqProv: no
 
 %description
 SubCraft is a local subtitle editor for checking and polishing existing
 subtitle files against media playback.
 
-Video preview needs the system LibVLC runtime (install vlc-plugins-base from
-RPM Fusion). H.264/AAC playback additionally needs the freeworld VLC plugins
-from RPM Fusion. Without LibVLC the app still runs and subtitle editing keeps
-working.
+The package ships its own LibVLC runtime under /opt/subcraft/libvlc (libraries
+plus plugins, including the H.264/HEVC decoders), so video preview works
+without installing VLC or RPM Fusion's freeworld codec packages.
 
 %install
 mkdir -p %{buildroot}
@@ -34,8 +30,9 @@ fi
 %postun
 # 升级时 %postun 在新包的 %post 之后执行，只在最终卸载（$1 == 0）时清理软链。
 if [ "$1" -eq 0 ]; then
-    rm -f /opt/subcraft/libvlc /opt/subcraft/libvlc.so /opt/subcraft/libvlc.so.5 \
+    rm -f /opt/subcraft/libvlc.so /opt/subcraft/libvlc.so.5 \
           /opt/subcraft/libvlccore /opt/subcraft/libvlccore.so /opt/subcraft/libvlccore.so.9
+    rm -rf /opt/subcraft/libvlc
 fi
 
 %files

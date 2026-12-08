@@ -3,7 +3,24 @@ using System.Runtime.InteropServices;
 namespace SubCraft.Services;
 
 /// <summary>一次 LibVLC 原生运行时的定位结果。</summary>
-public sealed record LibVlcRuntime(string LibraryDirectory, string LibraryPath, string? PluginsDirectory);
+public sealed record LibVlcRuntime(string LibraryDirectory, string LibraryPath, string? PluginsDirectory)
+{
+    public const string PluginsVariable = "VLC_PLUGIN_PATH";
+
+    /// <summary>
+    /// 让 LibVLC 找到随包分发的插件目录。LibVLC 只会扫描编译期写死的系统路径
+    /// （发行版 VLC 的 plugins 目录），包内自带的运行时必须用 VLC_PLUGIN_PATH 补上；
+    /// 解码器（含 H.264/HEVC）都在插件里，缺了这一句就无法解码。
+    /// 必须在创建 LibVLC 实例之前调用。
+    /// </summary>
+    public void ApplyEnvironment()
+    {
+        if (!string.IsNullOrEmpty(PluginsDirectory))
+        {
+            Environment.SetEnvironmentVariable(PluginsVariable, PluginsDirectory);
+        }
+    }
+}
 
 /// <summary>
 /// 定位由 SubCraft.Installer 安装的 LibVLC 原生库；编辑器不引用任何 LibVLC 二进制包。
@@ -46,6 +63,9 @@ public static class LibVlcRuntimeLocator
 
         var baseDirectory = AppContext.BaseDirectory;
         candidates.Add(Path.Combine(baseDirectory, "libvlc"));
+        // 包内自带的运行时放在 libvlc/lib（与发行版的 /usr/lib/<triplet> 同布局，
+        // 插件在其下的 vlc/plugins），由 FindPlugins 的 "vlc/plugins" 候选命中。
+        candidates.Add(Path.Combine(baseDirectory, "libvlc", "lib"));
         if (rid is not null)
         {
             candidates.Add(Path.Combine(baseDirectory, "libvlc", rid));

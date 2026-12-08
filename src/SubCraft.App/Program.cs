@@ -7,10 +7,11 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
-        // `subcraft --libvlc-probe`：不开窗口，只打印 LibVLC 定位与加载结果，便于排查“无法解码”。
+        // `subcraft --libvlc-probe [媒体文件]`：不开窗口，打印 LibVLC 定位与加载结果；
+        // 带媒体文件时再实际解一段画面，便于排查“无法解码”。
         if (args.Length > 0 && args[0] == "--libvlc-probe")
         {
-            Environment.ExitCode = Services.LibVlcProbe.Run();
+            Environment.ExitCode = Services.LibVlcProbe.Run(args.Length > 1 ? args[1] : null);
             return;
         }
 

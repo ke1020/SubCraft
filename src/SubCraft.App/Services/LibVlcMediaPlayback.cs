@@ -253,6 +253,7 @@ internal sealed class LibVlcMediaPlayback : IMediaPlayback
                 SetDllDirectory(_runtime.LibraryDirectory);
             }
 
+            _runtime.ApplyEnvironment();
             LibVLCSharp.Shared.Core.Initialize(_runtime.LibraryDirectory.Length > 0 ? _runtime.LibraryDirectory : null!);
 
             var options = new List<string>

@@ -4,6 +4,16 @@ SubCraft 的重要变更都记录在此文件。
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/spec/v2.0.0.html)。
 
+## [0.1.3] - 2026-12-08
+
+### 变更
+
+- deb 与 rpm 包内置完整的 LibVLC 运行时（`/opt/subcraft/libvlc/lib`，库加插件目录，取自 Ubuntu 24.04，其 `libavcodec` 含 H.264/HEVC 解码器）：Fedora、Debian、Ubuntu 装好即可预览视频，不用再装 VLC 或 RPM Fusion 的 freeworld 解码器。启动 LibVLC 前会把 `VLC_PLUGIN_PATH` 指向包内插件目录，包内每个库都写了 `$ORIGIN` 相对搜索路径，因此不依赖 `LD_LIBRARY_PATH`。rpm 不再弱依赖 `libavcodec-freeworld`，deb 不再建议装 `libvlc5` / `vlc-plugin-base`；没有自带运行时（例如自己从源码构建）时仍走系统软链的回退路径。
+
+### 修复
+
+- `subcraft --libvlc-probe` 支持可选的媒体文件：用 `vmem` 回调实际解一遍，报告帧数、画面尺寸与 LibVLC 警告，一帧都没拿到就返回非 0。CI 现在会先卸载系统 VLC 包，再装打好的 deb 并解一段生成的 H.264 片段，解码器缺失不会再被漏过。
+
 ## [0.1.2] - 2026-12-08
 
 ### 新增
@@ -78,6 +88,7 @@ SubCraft 的重要变更都记录在此文件。
 - 删除字幕后选中相邻条目，而不是跳回第一条。
 - 窗口按钮的悬停与按下高亮不再互相覆盖颜色。
 
+[0.1.3]: https://github.com/ke1020/SubCraft/releases/tag/v0.1.3
 [0.1.2]: https://github.com/ke1020/SubCraft/releases/tag/v0.1.2
 [0.1.1]: https://github.com/ke1020/SubCraft/releases/tag/v0.1.1
 [0.1.0]: https://github.com/ke1020/SubCraft/releases/tag/v0.1.0

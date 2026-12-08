@@ -33,4 +33,4 @@ Available as deb and rpm, started from the application menu or the `subcraft` co
 | `subcraft-cn_<version>_amd64.deb` / `subcraft-cn-<version>-1.x86_64.rpm` | China |
 | `subcraft-intl_<version>_amd64.deb` / `subcraft-intl-<version>-1.x86_64.rpm` | International |
 
-The Linux packages do not bundle LibVLC: video preview needs the system runtime (`libvlc5` on Debian/Ubuntu, `vlc` from RPM Fusion on Fedora). Without it the app still edits subtitles, just without picture or sound.
+The Linux packages ship their own LibVLC runtime, so video preview (including H.264/HEVC) works right after installation without installing VLC or extra codec packages.

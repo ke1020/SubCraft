@@ -7,7 +7,7 @@
 
 SubCraft 是一个本地字幕编辑器：打开已有字幕，对照视频或音频预览，在列表与时间轴上精修文本和时轴，再导出为 SRT / WebVTT / ASS。基于 Avalonia 12 + .NET 10，采用 MVVM 架构；提供中国版（默认中文）和国际版（默认英文）两种版本档，安装包覆盖 Windows 10/11 x64（zip）与 Linux x64（deb / rpm）。
 
-> 当前版本 0.1.2。SubCraft 本身**不提供语音识别、字幕生成或 AI 翻译**，它负责把已有字幕调准、调好、导出。
+> 当前版本 0.1.3。SubCraft 本身**不提供语音识别、字幕生成或 AI 翻译**，它负责把已有字幕调准、调好、导出。
 
 发布记录见 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -148,7 +148,10 @@ Linux 的 deb/rpm 需要在 Linux 上完成 NativeAOT 链接，因此由 CI 构�
 
 ```bash
 dotnet publish src/SubCraft.App -c Release -r linux-x64 --self-contained true -p:Edition=cn -p:PublishAot=true -o out/cn
-./packaging/linux/build-packages.sh out/cn 0.1.2 cn dist   # 产出 subcraft-cn_0.1.2_amd64.deb 与 subcraft-cn-0.1.2-1.x86_64.rpm```
+./packaging/linux/bundle-libvlc.sh dist/libvlc              # 需要 patchelf + libvlc5 + vlc-plugin-base
+./packaging/linux/build-packages.sh out/cn 0.1.3 cn dist dist/libvlc
+# 产出 subcraft-cn_0.1.3_amd64.deb 与 subcraft-cn-0.1.3-1.x86_64.rpm，运行时已打进包内
+```
 
 推送到 `v*` 标签会触发 GitHub Actions 自动打包：`linux` 任务为两个版本档发布 linux-x64 并生成 deb/rpm，`windows` 任务用安装器准备 LibVLC 运行时后执行 `./packaging/windows/publish.ps1 -Rids win-x64 -Zip`，全部资产（两个 zip + 每种格式两个 Linux 包）附到同一个 Release；也可在 Actions 页面手动运行，并可在关闭裁切后重新打包。
 

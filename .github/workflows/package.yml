@@ -32,9 +32,16 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      # NativeAOT 在 Linux 上需要 clang 与 zlib 头文件；rpm 提供 rpmbuild。
+      # NativeAOT 在 Linux 上需要 clang 与 zlib 头文件；rpm 提供 rpmbuild；
+      # libvlc5 + vlc-plugin-base 是要随包分发的运行时（Ubuntu 的 libavcodec 带 H.264/HEVC 解码器），
+      # patchelf 用来给自带运行时写 $ORIGIN 搜索路径，ffmpeg 只用于生成冒烟测试的 H.264 片段。
       - name: Install build tools
-        run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev rpm
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang zlib1g-dev rpm patchelf libvlc5 vlc-plugin-base ffmpeg
+
+      - name: Bundle LibVLC runtime
+        run: bash packaging/linux/bundle-libvlc.sh build/libvlc
 
       - name: Publish deb and rpm
         shell: bash
@@ -52,19 +59,24 @@ jobs:
               -p:StripSymbols=true -p:NativeDebugSymbols=false \
               -p:DebugType=None -p:DebugSymbols=false \
               -o "out/$edition"
-            bash packaging/linux/build-packages.sh "out/$edition" "$version" "$edition" dist
+            bash packaging/linux/build-packages.sh "out/$edition" "$version" "$edition" dist build/libvlc
           done
 
-      # 冒烟测试：按真实用户方式装包（发行版的 libvlc 只有 libvlc.so.5），
-      # 先直接跑主程序验证 postinst 补出的软链，再验证 /usr/bin/subcraft 入口脚本。
-      - name: Smoke test LibVLC loading
+      # 冒烟测试：先按真实用户场景把系统的 VLC 全部卸掉，只留包内自带的运行时，
+      # 再解一段 H.264 测试片——能出画面才说明解码器真的随包带上了。
+      - name: Smoke test LibVLC decoding
         shell: bash
         run: |
           set -euo pipefail
+          ffmpeg -loglevel error -f lavfi -i testsrc=size=320x240:rate=15 -frames:v 15 \
+                 -c:v libx264 -pix_fmt yuv420p -y /tmp/probe.mp4
+          sudo apt-get purge -y libvlc5 libvlccore9 vlc-plugin-base vlc-data || true
           sudo apt-get install -y ./dist/subcraft-cn_*_amd64.deb
-          ls -l /opt/subcraft/libvlc* || true
-          /opt/subcraft/SubCraft --libvlc-probe
-          subcraft --libvlc-probe
+          ls -l /opt/subcraft/libvlc/lib/libvlc.so.5
+          # 顺带确认插件的解码库确实走包内副本（$ORIGIN 相对路径生效）。
+          ldd "$(find /opt/subcraft/libvlc/lib/vlc/plugins -name 'libavcodec_plugin.so' | head -n1)" | grep libavcodec || true
+          /opt/subcraft/SubCraft --libvlc-probe /tmp/probe.mp4
+          subcraft --libvlc-probe /tmp/probe.mp4
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4

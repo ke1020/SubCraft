@@ -4,6 +4,16 @@ All notable changes to SubCraft are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.3] - 2026-12-08
+
+### Changed
+
+- The deb and rpm packages now ship a complete LibVLC runtime under `/opt/subcraft/libvlc/lib` (libraries plus the plugin tree, collected on Ubuntu 24.04, whose `libavcodec` includes the H.264/HEVC decoders): video preview works right after installation on Fedora, Debian and Ubuntu alike, with no VLC packages or RPM Fusion codecs to install. `VLC_PLUGIN_PATH` is pointed at the bundled plugins before LibVLC starts, and every bundled library carries a `$ORIGIN` rpath, so `LD_LIBRARY_PATH` is not needed. The rpm no longer recommends `libavcodec-freeworld`, and the deb no longer recommends `libvlc5` / `vlc-plugin-base`; the symlink fallback still applies when no bundled runtime is present.
+
+### Fixed
+
+- `subcraft --libvlc-probe` accepts an optional media file: it decodes it through a `vmem` callback and reports the frame count, picture size and LibVLC warnings, exiting non-zero when nothing arrives. CI now purges the system VLC packages, installs the built deb and decodes a generated H.264 clip, so a missing decoder can no longer slip through.
+
 ## [0.1.2] - 2026-12-08
 
 ### Added
@@ -78,6 +88,7 @@ First public release.
 - Deleting a cue selects the adjacent cue instead of jumping back to the first row.
 - Hover/pressed highlighting no longer overrides each other's colors on window buttons.
 
+[0.1.3]: https://github.com/ke1020/SubCraft/releases/tag/v0.1.3
 [0.1.2]: https://github.com/ke1020/SubCraft/releases/tag/v0.1.2
 [0.1.1]: https://github.com/ke1020/SubCraft/releases/tag/v0.1.1
 [0.1.0]: https://github.com/ke1020/SubCraft/releases/tag/v0.1.0

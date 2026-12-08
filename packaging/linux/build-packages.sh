@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # 把 dotnet publish 的 linux-x64 产物打成 deb 与 rpm。
-# 用法：build-packages.sh <publish-dir> <version> <edition: cn|intl> <out-dir>
+# 用法：build-packages.sh <publish-dir> <version> <edition: cn|intl> <out-dir> [libvlc-bundle]
+# <libvlc-bundle> 是 bundle-libvlc.sh 的产物目录，给了就装进 /opt/subcraft/libvlc。
 # 依赖：dpkg-deb（dpkg）、rpmbuild（rpm），都在构建机上，产物不带第三方打包工具。
 set -euo pipefail
 
@@ -8,6 +9,7 @@ publish_dir=${1:?缺少 publish 目录}
 version=${2:?缺少版本号}
 edition=${3:?缺少版本档（cn / intl）}
 out_dir=${4:?缺少输出目录}
+bundle_dir=${5:-}
 
 case "$edition" in
   cn)
@@ -42,8 +44,17 @@ mkdir -p "$stage/opt/subcraft" "$stage/usr/bin" "$stage/usr/share/applications" 
          "$stage/usr/share/pixmaps" "$stage/DEBIAN"
 cp -a "$publish_dir"/. "$stage/opt/subcraft/"
 chmod 755 "$stage/opt/subcraft/SubCraft"
-# 安装后在 /opt/subcraft 补出系统 libvlc 的软链：.NET 按可执行文件目录找库，
-# 而发行版的 vlc 包只提供 libvlc.so.5。
+
+# 自带 LibVLC 运行时（库 + 插件）：用户不用再从 RPM Fusion 装 freeworld 解码器。
+# 布局与发行版一致（lib/ 下放库，lib/vlc/plugins 放插件），程序按目录加载。
+if [[ -n "$bundle_dir" ]]; then
+    [[ -d "$bundle_dir/lib" ]] || { echo "LibVLC 运行时目录不完整：$bundle_dir/lib" >&2; exit 1; }
+    mkdir -p "$stage/opt/subcraft/libvlc"
+    cp -a "$bundle_dir/lib" "$stage/opt/subcraft/libvlc/lib"
+fi
+
+# 没有自带运行时（或自带运行时加载失败）时，安装脚本在 /opt/subcraft 补出系统 libvlc 的软链：
+# .NET 按可执行文件目录找库，而发行版的 vlc 包只提供 libvlc.so.5。
 mkdir -p "$stage/opt/subcraft/tools"
 install -m 755 "$here/link-libvlc.sh" "$stage/opt/subcraft/tools/link-libvlc.sh"
 install -m 755 "$here/subcraft-launcher.sh" "$stage/usr/bin/subcraft"
@@ -63,8 +74,9 @@ cat > "$stage/DEBIAN/postrm" <<'POSTRM'
 #!/bin/sh
 set -e
 if [ "$1" = remove ] || [ "$1" = purge ]; then
-    rm -f /opt/subcraft/libvlc /opt/subcraft/libvlc.so /opt/subcraft/libvlc.so.5 \
+    rm -f /opt/subcraft/libvlc.so /opt/subcraft/libvlc.so.5 \
           /opt/subcraft/libvlccore /opt/subcraft/libvlccore.so /opt/subcraft/libvlccore.so.9
+    rm -rf /opt/subcraft/libvlc
 fi
 exit 0
 POSTRM

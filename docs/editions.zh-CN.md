@@ -33,4 +33,4 @@ SubCraft 分为中国版与国际版两个版本档，功能完全一致，区�
 | `subcraft-cn_<version>_amd64.deb` / `subcraft-cn-<version>-1.x86_64.rpm` | 中国版 |
 | `subcraft-intl_<version>_amd64.deb` / `subcraft-intl-<version>-1.x86_64.rpm` | 国际版 |
 
-Linux 包不内置 LibVLC，视频预览依赖系统运行时（Debian/Ubuntu 装 `libvlc5`，Fedora 从 RPM Fusion 装 `vlc`）；未安装时应用仍可正常编辑字幕，只是没有画面与声音。
+Linux 包内置 LibVLC 运行时，装好即可预览视频（含 H.264/HEVC），不需要另装 VLC 或额外的解码器包。

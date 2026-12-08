@@ -7,7 +7,7 @@ English | [简体中文](README.zh-CN.md)
 
 SubCraft is a local subtitle editor: open an existing subtitle file, check it against video or audio playback, fine-tune the text and timing in the list and on the timeline, then export to SRT / WebVTT / ASS. It is built with Avalonia 12 + .NET 10 on MVVM and ships as two editions: China (Chinese UI by default) and International (English UI by default). Packages are available for Windows 10/11 x64 (zip) and Linux x64 (deb / rpm).
 
-> Current version 0.1.2. SubCraft does **not** do speech recognition, subtitle generation or AI translation; it is here to make subtitles you already have accurate and pleasant to read.
+> Current version 0.1.3. SubCraft does **not** do speech recognition, subtitle generation or AI translation; it is here to make subtitles you already have accurate and pleasant to read.
 
 Release history: [CHANGELOG.md](CHANGELOG.md).
 
@@ -92,15 +92,15 @@ Edition information comes from `subcraft.json` next to the executable (copied fr
 Video decoding uses the LibVLC native runtime (loaded dynamically, never statically linked). It is looked up in this order:
 
 1. The directory from the `SUBCRAFT_LIBVLC_DIR` environment variable (or its `<rid>` / `lib` subdirectory)
-2. `libvlc\<rid>` next to the executable
+2. `libvlc\lib` next to the executable (this is where the Linux packages ship their runtime), then `libvlc\<rid>`
 3. `%LOCALAPPDATA%\SubCraft\runtime\libvlc\<rid>`
 4. On Linux, the system `libvlc.so.5` / `libvlc.so`
 
-The deb and rpm packages create `libvlc.so` / `libvlc.so.5` / `libvlc` symlinks inside `/opt/subcraft` at install time (`packaging/linux/link-libvlc.sh`, re-run by the launcher so it also heals when VLC is installed later). .NET resolves `DllImport("libvlc")` against the executable's directory, while distribution VLC packages only ship the versioned `libvlc.so.5`; the unversioned name comes with the `-devel` package. Launching `/opt/subcraft/SubCraft` directly therefore works too.
+The deb and rpm packages bundle a complete LibVLC runtime in `/opt/subcraft/libvlc/lib` — the libraries plus the plugin tree under `lib/vlc/plugins`, collected on Ubuntu 24.04, whose `libavcodec` ships the H.264/HEVC decoders that Fedora's `ffmpeg-free` lacks. Video preview therefore works out of the box on every distribution, with no VLC packages or RPM Fusion codecs to install. `VLC_PLUGIN_PATH` is pointed at the bundled plugin tree before LibVLC initializes, and every bundled library carries a `$ORIGIN` rpath, so no `LD_LIBRARY_PATH` is required. `packaging/linux/bundle-libvlc.sh` produces that runtime on the build machine.
 
-On Fedora, H.264/AAC playback additionally needs RPM Fusion's freeworld codecs: the rpm recommends `libavcodec-freeworld`, which replaces the `ffmpeg-free` build that ships no H.264/HEVC decoders. If the weak dependency is skipped (it conflicts with an installed `libavcodec-free`), install it by hand with `sudo dnf install libavcodec-freeworld --allowerasing`.
+When the bundled runtime is absent (a source build, for instance), the install script (`packaging/linux/link-libvlc.sh`, re-run by the launcher so it also heals when VLC is installed later) creates `libvlc.so` / `libvlc.so.5` / `libvlc` symlinks inside `/opt/subcraft` pointing at the system library: .NET resolves `DllImport("libvlc")` against the executable's directory, while distribution VLC packages only ship the versioned `libvlc.so.5`; the unversioned name comes with the `-devel` package.
 
-To diagnose a machine where video still will not decode, run `subcraft --libvlc-probe`: it prints the version, `LD_LIBRARY_PATH`, the loader's own error for each candidate library name, the located runtime, and whether LibVLC initializes. It exits with a non-zero status when initialization fails, so CI runs it against the freshly built deb.
+To diagnose a machine where video still will not decode, run `subcraft --libvlc-probe [media]`: it prints the version, `LD_LIBRARY_PATH`, the loader's own error for each candidate library name, the located runtime, and whether LibVLC initializes. Given a media file it then decodes it through a `vmem` callback and reports how many frames arrived, the picture size and any LibVLC warnings. It exits non-zero when initialization or decoding fails, so CI runs it against the freshly built deb with a generated H.264 clip after purging the system VLC packages.
 
 Official release packages bundle a trimmed LibVLC runtime and work out of the box. When building yourself, prepare the runtime with the installer CLI first:
 
@@ -154,7 +154,9 @@ Linux deb/rpm packages need NativeAOT linking on Linux, so they are built by CI.
 
 ```bash
 dotnet publish src/SubCraft.App -c Release -r linux-x64 --self-contained true -p:Edition=cn -p:PublishAot=true -o out/cn
-./packaging/linux/build-packages.sh out/cn 0.1.2 cn dist   # writes subcraft-cn_0.1.2_amd64.deb and subcraft-cn-0.1.2-1.x86_64.rpm
+./packaging/linux/bundle-libvlc.sh dist/libvlc              # needs patchelf + libvlc5 + vlc-plugin-base
+./packaging/linux/build-packages.sh out/cn 0.1.3 cn dist dist/libvlc
+# writes subcraft-cn_0.1.3_amd64.deb and subcraft-cn-0.1.3-1.x86_64.rpm with the runtime inside
 ```
 
 Pushing a `v*` tag triggers the GitHub Actions packaging workflow (`package.yml`): the `linux` job publishes both editions for linux-x64 and builds deb/rpm, the `windows` job prepares the LibVLC runtime and runs `./packaging/windows/publish.ps1 -Rids win-x64 -Zip`, and all assets (two Windows zips, two deb, two rpm) are attached to the same release. You can also run it manually from the Actions page, with trimming optionally disabled.
