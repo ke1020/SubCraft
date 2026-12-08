@@ -7,7 +7,7 @@ English | [简体中文](README.zh-CN.md)
 
 SubCraft is a local subtitle editor: open an existing subtitle file, check it against video or audio playback, fine-tune the text and timing in the list and on the timeline, then export to SRT / WebVTT / ASS. It is built with Avalonia 12 + .NET 10 on MVVM and ships as two editions: China (Chinese UI by default) and International (English UI by default).
 
-> Current version 0.1.1. SubCraft does **not** do speech recognition, subtitle generation or AI translation; it is here to make subtitles you already have accurate and pleasant to read.
+> Current version 0.1.2. SubCraft does **not** do speech recognition, subtitle generation or AI translation; it is here to make subtitles you already have accurate and pleasant to read.
 
 Release history: [CHANGELOG.md](CHANGELOG.md).
 
@@ -96,14 +96,14 @@ Video decoding uses the LibVLC native runtime (loaded dynamically, never statica
 3. `%LOCALAPPDATA%\SubCraft\runtime\libvlc\<rid>`
 4. On Linux, the system `libvlc.so.5` / `libvlc.so`
 
-Official release packages (video edition) bundle a trimmed LibVLC runtime and work out of the box. When building yourself, prepare the runtime with the installer CLI first:
+Official release packages bundle a trimmed LibVLC runtime and work out of the box. When building yourself, prepare the runtime with the installer CLI first:
 
 ```powershell
 dotnet run --project src/SubCraft.Installer -- list
 dotnet run --project src/SubCraft.Installer -- install win-x64
 ```
 
-For audio-only use there is an audio edition (no LibVLC; audio playback falls back to NAudio and currently works on Windows only). Without an available backend, video cannot be decoded, but subtitle editing still works. Apart from "check for updates" and the installer downloading LibVLC, the app does not access the network.
+Video is played through the dynamically loaded LibVLC runtime (see `src/SubCraft.Installer`). Without an available backend, video cannot be decoded, but subtitle editing still works. Apart from "check for updates" and the installer downloading LibVLC, the app does not access the network.
 
 ## Building from source
 
@@ -127,18 +127,17 @@ Main app build switches:
 | Property | Values | Description |
 | --- | --- | --- |
 | `Edition` | `cn` (default) / `intl` | Edition; determines default language, website and update configuration |
-| `EnableVideo` | `true` (default) / `false` | When off, builds the audio-only edition; the assembly is renamed to `SubCraft.Audio` |
 
-Example: `dotnet build src/SubCraft.App -p:Edition=intl -p:EnableVideo=false`.
+Example: `dotnet build src/SubCraft.App -p:Edition=intl`.
 
 ## Publishing
 
-`publish.ps1` produces self-contained builds by default and creates four folders per target platform: `cn-video`, `cn-audio`, `intl-video`, `intl-audio`, written to `publish\<rid>\<edition>-<kind>`. Video editions get the LibVLC plugins copied in; audio editions do not depend on LibVLC.
+`publish.ps1` produces self-contained builds by default and creates two folders per target platform: `cn` and `intl`, written to `publish\<rid>\<edition>`. LibVLC plugins are copied into each package.
 
 ```powershell
-./publish.ps1                              # win-x64, all editions, self-contained
+./publish.ps1                              # win-x64, both editions, self-contained
 ./publish.ps1 -Rids win-x64 -Zip           # also produce portable zip packages
-./publish.ps1 -Edition intl -Kind audio    # international audio edition only
+./publish.ps1 -Edition intl                # international edition only
 ./publish.ps1 -FrameworkDependent          # framework-dependent, smaller download
 ./publish.ps1 -PublishTrimmed:$false -Zip  # disable trimming (enabled by default)
 ```
@@ -151,7 +150,7 @@ Pushing a `v*` tag triggers the GitHub Actions packaging workflow (`package.yml`
 
 - No speech recognition, subtitle generation or AI translation.
 - ASS import drops the original styles and override tags; re-export always uses the single style from the current settings, and SSA export is not supported.
-- Video playback depends on LibVLC; the audio fallback is Windows-only.
+- Playback depends on LibVLC; when it is unavailable the app falls back to a silent preview and only subtitle editing remains.
 - No global hotkeys, tray residency, autosave or batch processing; shortcuts only work inside the window, and the undo stack is not persisted.
 - The timeline length is the longer of the loaded media duration and the last subtitle's end time; it is empty when neither is loaded.
 

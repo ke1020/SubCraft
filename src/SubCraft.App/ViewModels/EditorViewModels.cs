@@ -494,7 +494,7 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
 
     /// <summary>
     /// 首次载入媒体时才创建播放引擎：LibVLC 初始化要加载原生库并扫描插件，
-    /// 放在启动路径上会白白拖慢开窗（音频版则省去无谓的 WASAPI 对象）。
+    /// 放在启动路径上会白白拖慢开窗。
     /// </summary>
     private bool EnsureAudioPlayback()
     {
@@ -1047,7 +1047,7 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
 
     public bool ShowEmptyState => !HasMedia && _allCues.Count == 0;
 
-    public string EmptyStateHint => _localization.Get(BuildFeatures.HasVideo ? "Empty.DropMedia" : "Empty.DropAudio");
+    public string EmptyStateHint => _localization.Get("Empty.DropMedia");
 
     public Avalonia.Media.IImage? VideoFrame => _audio?.Frame;
 
@@ -1474,7 +1474,7 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
             {
                 ErrorMessage = _localization.Get("Error.DecodeAudio");
             }
-            else if (BuildFeatures.HasVideo && !IsVideoBackendAvailable)
+            else if (!IsVideoBackendAvailable)
             {
                 ErrorMessage = _localization.Get("Error.NoVideoBackend");
             }

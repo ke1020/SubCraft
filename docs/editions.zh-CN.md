@@ -13,13 +13,11 @@ SubCraft 分为中国版与国际版两个版本档，功能完全一致，区�
 
 ## 安装包
 
-每次发布提供四个 Windows 10/11 x64 便携包：
+每次发布提供两个 Windows 10/11 x64 便携包：
 
-| 安装包 | 版本档 | 视频播放 |
-| --- | --- | --- |
-| `subcraft-cn-video-win-x64-<version>.zip` | 中国版 | 支持，内置 LibVLC |
-| `subcraft-cn-audio-win-x64-<version>.zip` | 中国版 | 不支持，仅音频 |
-| `subcraft-intl-video-win-x64-<version>.zip` | 国际版 | 支持，内置 LibVLC |
-| `subcraft-intl-audio-win-x64-<version>.zip` | 国际版 | 不支持，仅音频 |
+| 安装包 | 版本档 |
+| --- | --- |
+| `subcraft-cn-win-x64-<version>.zip` | 中国版 |
+| `subcraft-intl-win-x64-<version>.zip` | 国际版 |
 
-只要不是纯音频场景，就选 `video` 包；它体积更大是因为带了 LibVLC 运行时。所有包都是便携版：解压后直接运行 `SubCraft.exe`。
+两个包都内置 LibVLC，视频与音频开箱即播。所有包都是便携版：解压后直接运行 `SubCraft.exe`。

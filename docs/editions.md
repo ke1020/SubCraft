@@ -13,13 +13,11 @@ The UI language can be switched in Settings at any time, and both editions inclu
 
 ## Packages
 
-Every release ships four portable Windows 10/11 x64 packages:
+Every release ships two portable Windows 10/11 x64 packages:
 
-| Package | Edition | Video playback |
-| --- | --- | --- |
-| `subcraft-cn-video-win-x64-<version>.zip` | China | Yes, bundles LibVLC |
-| `subcraft-cn-audio-win-x64-<version>.zip` | China | No, audio only |
-| `subcraft-intl-video-win-x64-<version>.zip` | International | Yes, bundles LibVLC |
-| `subcraft-intl-audio-win-x64-<version>.zip` | International | No, audio only |
+| Package | Edition |
+| --- | --- |
+| `subcraft-cn-win-x64-<version>.zip` | China |
+| `subcraft-intl-win-x64-<version>.zip` | International |
 
-Pick a `video` package unless you only work with audio; it is larger because it includes the LibVLC runtime. All packages are portable: extract the zip and run `SubCraft.exe`.
+Both bundle LibVLC, so video and audio play out of the box. All packages are portable: extract the zip and run `SubCraft.exe`.

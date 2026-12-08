@@ -106,7 +106,7 @@ public sealed class UpdateService : IUpdateService
 
     /// <summary>
     /// GitHub Release 附件的下载地址：优先挑与当前版本档（cn / intl）同名的包，
-    /// 同版本档里优先完整版（video），都没有匹配时回退到第一个附件。
+    /// 都没有匹配时回退到第一个附件。
     /// </summary>
     private static string? ReadAssetUrl(JsonElement root, string edition)
     {
@@ -134,10 +134,6 @@ public sealed class UpdateService : IUpdateService
             }
 
             editionMatch ??= url;
-            if (name.Contains("video", StringComparison.OrdinalIgnoreCase))
-            {
-                return url;
-            }
         }
 
         return editionMatch ?? first;

@@ -30,7 +30,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      # 视频版需要 LibVLC 原生运行时，用项目自带的安装器从 NuGet 拉取到默认目录
+      # 发布包需要 LibVLC 原生运行时，用项目自带的安装器从 NuGet 拉取到默认目录
       # （%LOCALAPPDATA%\SubCraft\runtime\libvlc\win-x64），publish.ps1 会自动取用。
       - name: Install LibVLC runtime
         shell: pwsh
@@ -88,12 +88,12 @@ jobs:
           }
 
           $parts = [System.Collections.Generic.List[string]]::new()
-          $parts.Add('**Which download should I pick?** In mainland China take a package without `intl` in its name; elsewhere take the one with `intl`. Pick `video` if you preview subtitles against video, `audio` for a smaller download. Full comparison: <https://github.com/ke1020/SubCraft/blob/master/docs/editions.md>.')
+          $parts.Add('**Which download should I pick?** In mainland China take the package without `intl` in its name; elsewhere take the one with `intl`. Full comparison: <https://github.com/ke1020/SubCraft/blob/master/docs/editions.md>.')
           $parts.Add('')
           $parts.Add('<details>')
           $parts.Add('<summary>简体中文</summary>')
           $parts.Add('')
-          $parts.Add('**该下载哪个版本？** 中国大陆选文件名不含 `intl` 的包，其它地区选含 `intl` 的包；需要对照视频画面选 `video`，纯音频可用更小的 `audio`。完整对比见 <https://github.com/ke1020/SubCraft/blob/master/docs/editions.zh-CN.md>。')
+          $parts.Add('**该下载哪个版本？** 中国大陆选文件名不含 `intl` 的包，其它地区选含 `intl` 的包。完整对比见 <https://github.com/ke1020/SubCraft/blob/master/docs/editions.zh-CN.md>。')
           $parts.Add('')
           $parts.Add('</details>')
           if ($en) {

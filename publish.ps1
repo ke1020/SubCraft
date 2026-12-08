@@ -3,10 +3,9 @@
   SubCraft 一键发布脚本。
 
 .DESCRIPTION
-  为每个目标平台（RID）生成 4 个版本：cn-video、cn-audio、intl-video、intl-audio。
+  为每个目标平台（RID）生成 2 个版本：cn、intl。
   - 默认自包含（自带 .NET 运行时，免装运行时）；加 -FrameworkDependent 生成依赖运行时的包。
-  - 视频版自动内置 LibVLC 原生运行时（复制到发布目录 libvlc\<rid>）。
-  - 音频版不依赖 LibVLC（-p:EnableVideo=false）。
+  - 自动内置 LibVLC 原生运行时（复制到发布目录 libvlc\<rid>）。
   - 产物默认位于 publish\<rid>\<版本>，publish/ 已被 .gitignore 忽略。
 
 .PARAMETER Rids
@@ -15,15 +14,18 @@
 .PARAMETER Edition
   all（默认）/ cn / intl；只发某个版本档时指定。
 
-.PARAMETER Kind
-  all（默认）/ video / audio；只发某个形态时指定。
-
 .PARAMETER FrameworkDependent
   生成依赖 .NET 运行时的包（默认自包含）。
+
+.PARAMETER PublishAot
+  使用 NativeAOT 发布原生可执行文件（默认开启）；传 -PublishAot:$false 可关闭，退回普通裁剪发布。
+  AOT 发布**强制自包含并强制裁切**，此时 -FrameworkDependent / -PublishTrimmed:$false 会被忽略。
+  需要 MSVC 工具链（VS 生成工具 C++）与 Windows SDK；脚本会自动把 vswhere.exe 所在目录加入 PATH。
 
 .PARAMETER PublishTrimmed
   裁切未使用代码（默认开启，自包含包体积约降 40%~57%）；传 -PublishTrimmed:$false 关闭。
   裁切相关的兼容开关（JSON 反射、COM 互操作、NAudio 程序集保留）已写在 SubCraft.App.csproj 中。
+  启用 AOT 时该参数被强制为开启。
 
 .PARAMETER OutputRoot
   产物根目录，默认 <仓库>\publish。
@@ -38,14 +40,14 @@
   ./publish.ps1
   ./publish.ps1 -Rids win-x64 -Zip
   ./publish.ps1 -FrameworkDependent
-  ./publish.ps1 -Edition intl -Kind audio
+  ./publish.ps1 -Edition intl
   ./publish.ps1 -PublishTrimmed:$false -Zip  # 关闭裁切
 #>
 param(
   [string[]]$Rids = @('win-x64'),
   [ValidateSet('all', 'cn', 'intl')][string]$Edition = 'all',
-  [ValidateSet('all', 'video', 'audio')][string]$Kind = 'all',
   [switch]$FrameworkDependent,
+  [bool]$PublishAot = $true,
   [bool]$PublishTrimmed = $true,
   [string]$OutputRoot = '',
   [string]$LibVlcRoot = '',
@@ -53,14 +55,29 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
+# NativeAOT 在链接阶段通过 vswhere.exe 定位 MSVC 工具链；它默认不在 PATH，缺失会导致 link.exe 退出码 123。
+if ($PublishAot -and ${env:ProgramFiles(x86)}) {
+  $vsInstaller = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer'
+  if ((Test-Path (Join-Path $vsInstaller 'vswhere.exe')) -and (($env:PATH -split ';') -notcontains $vsInstaller)) {
+    $env:PATH = "$vsInstaller;$env:PATH"
+  }
+}
+
 $root = $PSScriptRoot
 $project = Join-Path $root 'src\SubCraft.App\SubCraft.App.csproj'
 if (-not (Test-Path $project)) { throw "找不到 $project" }
 if (-not $OutputRoot) { $OutputRoot = Join-Path $root 'publish' }
 
 $editions = if ($Edition -eq 'all') { @('cn', 'intl') } else { @($Edition) }
-$kinds = if ($Kind -eq 'all') { @('video', 'audio') } else { @($Kind) }
 $selfContained = if ($FrameworkDependent) { 'false' } else { 'true' }
+
+# AOT 必须自包含且强制裁切，与 -FrameworkDependent / -PublishTrimmed:$false 互斥，此处强制纠正。
+if ($PublishAot) {
+  if ($FrameworkDependent) { Write-Warning 'AOT 发布必须自包含，已忽略 -FrameworkDependent。' }
+  if (-not $PublishTrimmed) { Write-Warning 'AOT 发布强制裁切，已忽略 -PublishTrimmed:$false。' }
+  $selfContained = 'true'
+  $PublishTrimmed = $true
+}
 
 # 只发本地播放必需的插件类别（整目录）：
 # 录制/串流（access_output、stream_out、mux、stream_filter）、可视化、字幕渲染（text_renderer、spu、libass）、
@@ -132,59 +149,77 @@ function Copy-LibVlcRuntime {
 $results = @()
 $failed = @()
 
+if ($PublishAot) {
+  Write-Host "已启用 NativeAOT（PublishAot）：生成原生可执行文件，需 MSVC 工具链与 Windows SDK；IL2026/IL2104 警告属预期" -ForegroundColor Yellow
+}
 if ($PublishTrimmed) {
   Write-Host "已启用裁切（PublishTrimmed）：构建期的 IL2026 / IL2104 警告属预期，兼容开关见 SubCraft.App.csproj" -ForegroundColor Yellow
 }
 
 foreach ($rid in $Rids) {
   foreach ($edition in $editions) {
-    foreach ($kind in $kinds) {
-      $name = "$edition-$kind"
-      $out = Join-Path (Join-Path $OutputRoot $rid) $name
-      Write-Host ""
-      Write-Host ("===== {0} / {1} =====" -f $rid, $name) -ForegroundColor Cyan
-      try {
-        $publishArgs = @(
-          'publish', $project,
-          '-c', 'Release',
-          '-r', $rid,
-          '--self-contained', $selfContained,
-          '-p:DebugType=None',
-          '-p:DebugSymbols=false',
-          '-o', $out
-        )
-        if ($kind -eq 'audio') { $publishArgs += '-p:EnableVideo=false' }
-        if ($edition -eq 'intl') { $publishArgs += '-p:Edition=intl' }
-        if ($PublishTrimmed) { $publishArgs += '-p:PublishTrimmed=true' }
-
-        if (Test-Path $out) { Remove-Item -LiteralPath $out -Recurse -Force }
-
-        & dotnet @publishArgs
-        if ($LASTEXITCODE -ne 0) { throw "dotnet publish 退出码 $LASTEXITCODE" }
-
-        if ($kind -eq 'video') { Copy-LibVlcRuntime -Rid $rid -Target $out }
-
-        $size = (Get-ChildItem $out -Recurse -File | Measure-Object -Property Length -Sum).Sum
-        $results += [pscustomobject]@{
-          Rid       = $rid
-          版本      = $name
-          大小MB    = [math]::Round($size / 1MB, 1)
-          自包含    = if ($selfContained -eq 'true') { '是' } else { '否' }
-          裁切      = if ($PublishTrimmed) { '是' } else { '否' }
-          路径      = $out
-        }
-
-        if ($Zip) {
-          $zipPath = "$out.zip"
-          if (Test-Path $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
-          Compress-Archive -Path (Join-Path $out '*') -DestinationPath $zipPath -CompressionLevel Optimal
-          Write-Host ("  已压缩：{0}" -f $zipPath)
-        }
+    $name = $edition
+    $out = Join-Path (Join-Path $OutputRoot $rid) $name
+    Write-Host ""
+    Write-Host ("===== {0} / {1} =====" -f $rid, $name) -ForegroundColor Cyan
+    try {
+      $publishArgs = @(
+        'publish', $project,
+        '-c', 'Release',
+        '-r', $rid,
+        '--self-contained', $selfContained,
+        '-p:DebugType=None',
+        '-p:DebugSymbols=false',
+        '-o', $out
+      )
+      if ($edition -eq 'intl') { $publishArgs += '-p:Edition=intl' }
+      if ($PublishTrimmed) { $publishArgs += '-p:PublishTrimmed=true' }
+      if ($PublishAot) {
+        $publishArgs += '-p:PublishAot=true'
+        $publishArgs += '-p:StripSymbols=true'
+        $publishArgs += '-p:NativeDebugSymbols=false'
       }
-      catch {
-        Write-Warning ("{0}/{1} 失败：{2}" -f $rid, $name, $_.Exception.Message)
-        $failed += "$rid/$name"
+
+      if (Test-Path $out) { Remove-Item -LiteralPath $out -Recurse -Force }
+
+      & dotnet @publishArgs
+      if ($LASTEXITCODE -ne 0) { throw "dotnet publish 退出码 $LASTEXITCODE" }
+
+      Copy-LibVlcRuntime -Rid $rid -Target $out
+
+      # 调试符号兜底清理：NativeAOT 的 SubCraft.pdb 在 Publish 之后才由链接器生成并复制，
+      # csproj 里 AfterTargets="Publish" 的 RemovePublishSymbols 来不及处理，这里统一删除。
+      Get-ChildItem -LiteralPath $out -Recurse -File -ErrorAction SilentlyContinue |
+        Where-Object {
+          $_.Extension -eq '.pdb' -or
+          $_.Name -like 'mscordaccore*' -or
+          $_.Name -like 'mscordbi*' -or
+          $_.Name -eq 'createdump.exe' -or
+          $_.Name -like 'Microsoft.DiaSymReader.Native*'
+        } |
+        Remove-Item -Force -ErrorAction SilentlyContinue
+
+      $size = (Get-ChildItem $out -Recurse -File | Measure-Object -Property Length -Sum).Sum
+      $results += [pscustomobject]@{
+        Rid       = $rid
+        版本      = $name
+        大小MB    = [math]::Round($size / 1MB, 1)
+        自包含    = if ($selfContained -eq 'true') { '是' } else { '否' }
+        裁切      = if ($PublishTrimmed) { '是' } else { '否' }
+        AOT       = if ($PublishAot) { '是' } else { '否' }
+        路径      = $out
       }
+
+      if ($Zip) {
+        $zipPath = "$out.zip"
+        if (Test-Path $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
+        Compress-Archive -Path (Join-Path $out '*') -DestinationPath $zipPath -CompressionLevel Optimal
+        Write-Host ("  已压缩：{0}" -f $zipPath)
+      }
+    }
+    catch {
+      Write-Warning ("{0}/{1} 失败：{2}" -f $rid, $name, $_.Exception.Message)
+      $failed += "$rid/$name"
     }
   }
 }
@@ -198,4 +233,4 @@ if ($failed.Count -gt 0) {
   exit 1
 }
 
-Write-Host ("全部完成：{0} 个平台 × {1} 个版本 = {2} 个发布包" -f $Rids.Count, ($editions.Count * $kinds.Count), $results.Count) -ForegroundColor Green
+Write-Host ("全部完成：{0} 个平台 × {1} 个版本 = {2} 个发布包" -f $Rids.Count, $editions.Count, $results.Count) -ForegroundColor Green

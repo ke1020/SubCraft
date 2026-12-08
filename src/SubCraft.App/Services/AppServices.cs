@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
@@ -79,11 +80,6 @@ public interface IAppSettingsStore
 
 public sealed class JsonSettingsStore : IAppSettingsStore
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNameCaseInsensitive = true
-    };
 
     private readonly string _path;
 
@@ -113,7 +109,7 @@ public sealed class JsonSettingsStore : IAppSettingsStore
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            File.WriteAllText(_path, JsonSerializer.Serialize(Current, JsonOptions));
+            File.WriteAllText(_path, JsonSerializer.Serialize(Current, AppJsonContext.Default.AppSettings));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or JsonException)
         {
@@ -135,7 +131,7 @@ public sealed class JsonSettingsStore : IAppSettingsStore
         {
             if (File.Exists(_path))
             {
-                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_path), JsonOptions)
+                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_path), AppJsonContext.Default.AppSettings)
                        ?? new AppSettings();
             }
         }
@@ -224,29 +220,24 @@ public interface IMediaPlaybackFactory
 /// <summary>优先使用 Installer 安装的 LibVLC；Windows 无 LibVLC 时回退到 NAudio 纯音频播放。</summary>
 public sealed class MediaPlaybackFactory : IMediaPlaybackFactory
 {
-#if AUDIO_ONLY
-    public bool IsSupported => OperatingSystem.IsWindows();
-
-    public IMediaPlayback Create() => new AudioPlayback();
-#else
     public bool IsSupported => LibVlcRuntimeLocator.Resolve() is not null || OperatingSystem.IsWindows();
 
     public IMediaPlayback Create()
         => LibVlcRuntimeLocator.Resolve() is { } runtime
             ? new LibVlcMediaPlayback(runtime)
             : new AudioPlayback();
-#endif
 }
 
 internal sealed class AudioPlayback : IMediaPlayback
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(50);
-    private static readonly TimeSpan OutputLatency = TimeSpan.FromMilliseconds(30);
 
     private readonly DispatcherTimer _timer;
     private WaveStream? _reader;
-    private WasapiOut? _output;
+    private IWavePlayer? _output;
+    private TimeSpan _outputLatency;
     private bool _disposed;
+    private bool _atEnd;
     private int _expectedStops;
 
     public AudioPlayback()
@@ -265,7 +256,12 @@ internal sealed class AudioPlayback : IMediaPlayback
 
     public TimeSpan Duration => _reader?.TotalTime ?? TimeSpan.Zero;
 
-    public TimeSpan Position => _reader is null ? TimeSpan.Zero : Clamp(_reader.CurrentTime - OutputLatency);
+    /// <summary>扣除输出缓冲造成的延迟；播放到结尾时直接给总时长，避免差一点导致无法重新从头播放。</summary>
+    public TimeSpan Position => _reader is null
+        ? TimeSpan.Zero
+        : _atEnd
+            ? _reader.TotalTime
+            : Clamp(_reader.CurrentTime - _outputLatency);
 
     public IImage? Frame => null;
 
@@ -291,8 +287,7 @@ internal sealed class AudioPlayback : IMediaPlayback
         try
         {
             var reader = OpenReader(mediaPath);
-            var output = new WasapiOut(AudioClientShareMode.Shared, 60);
-            output.Init(reader);
+            var output = CreateOutput(reader);
             output.PlaybackStopped += OnPlaybackStopped;
             _reader = reader;
             _output = output;
@@ -300,11 +295,33 @@ internal sealed class AudioPlayback : IMediaPlayback
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or NotSupportedException
                                        or UnauthorizedAccessException or MmException or COMException
-                                       or ArgumentException)
+                                       or ArgumentException or InvalidProgramException or TypeLoadException
+                                       or MissingMethodException)
         {
             Release();
             return Task.FromResult(false);
         }
+    }
+
+    /// <summary>
+    /// NativeAOT 下 NAudio 的三种输出都不可用：WasapiOut 依赖 COM 协类激活（InvalidProgramException），
+    /// WaveOutEvent / WaveOut 的 ref 结构体编组拿不到 waveOutPrepareHeader 回写的 dwFlags，
+    /// DirectSoundOut 缺 COM 包装器；因此 AOT 发布改用自维护 WAVEHDR 的 winmm 输出。
+    /// </summary>
+    private IWavePlayer CreateOutput(WaveStream reader)
+    {
+        if (!RuntimeFeature.IsDynamicCodeSupported)
+        {
+            var waveOut = new WinMmWaveOut(100, 3);
+            waveOut.Init(reader);
+            _outputLatency = TimeSpan.FromMilliseconds(waveOut.LatencyMilliseconds);
+            return waveOut;
+        }
+
+        var wasapi = new WasapiOut(AudioClientShareMode.Shared, 60);
+        wasapi.Init(reader);
+        _outputLatency = TimeSpan.FromMilliseconds(30);
+        return wasapi;
     }
 
     public void Play()
@@ -314,6 +331,7 @@ internal sealed class AudioPlayback : IMediaPlayback
             return;
         }
 
+        _atEnd = false;
         _output.Play();
         _timer.Start();
     }
@@ -333,6 +351,7 @@ internal sealed class AudioPlayback : IMediaPlayback
         }
 
         var wasPlaying = _output.PlaybackState == PlaybackState.Playing;
+        _atEnd = false;
         if (_output.PlaybackState != PlaybackState.Stopped)
         {
             _expectedStops++;
@@ -396,6 +415,7 @@ internal sealed class AudioPlayback : IMediaPlayback
         }
 
         _timer.Stop();
+        _atEnd = e.Exception is null;
         RaisePositionChanged();
         if (e.Exception is null)
         {
@@ -442,6 +462,7 @@ internal sealed class AudioPlayback : IMediaPlayback
 
         _reader?.Dispose();
         _reader = null;
+        _atEnd = false;
     }
 }
 
@@ -486,6 +507,13 @@ public sealed class FileDialogService : IFileDialogService
         return files.Count > 0 ? files[0].TryGetLocalPath() : null;
     }
 
+    /// <summary>可选媒体后缀（解码能力由 LibVLC 提供）。</summary>
+    private static readonly string[] MediaPatterns =
+    [
+        "*.mp4", "*.mkv", "*.mov", "*.avi", "*.webm", "*.mp3", "*.wav",
+        "*.m4a", "*.aac", "*.flac", "*.ogg"
+    ];
+
     public async Task<string?> PickMediaAsync()
     {
         if (Owner is not { } owner)
@@ -501,11 +529,7 @@ public sealed class FileDialogService : IFileDialogService
             [
                 new FilePickerFileType(_localization.Get("Dialog.MediaFiles"))
                 {
-                    Patterns =
-                    [
-                        "*.mp4", "*.mkv", "*.mov", "*.avi", "*.webm", "*.mp3", "*.wav",
-                        "*.m4a", "*.aac", "*.flac", "*.ogg"
-                    ]
+                    Patterns = MediaPatterns
                 }
             ]
         });

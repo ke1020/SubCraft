@@ -1,22 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <EnableVideo Condition="'$(EnableVideo)' == ''">true</EnableVideo>
     <Edition Condition="'$(Edition)' == ''">cn</Edition>
     <OutputType>WinExe</OutputType>
     <RootNamespace>SubCraft</RootNamespace>
     <AssemblyName>SubCraft</AssemblyName>
-    <AssemblyName Condition="'$(EnableVideo)' == 'false'">SubCraft.Audio</AssemblyName>
-    <Version>0.1.1</Version>
+    <Version>0.1.2</Version>
     <ApplicationIcon>Assets\icons\logo.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AllowedReferenceRelatedFileExtensions Condition="'$(Configuration)' == 'Release'">.xml</AllowedReferenceRelatedFileExtensions>
     <JsonSerializerIsReflectionEnabledByDefault Condition="'$(PublishTrimmed)' == 'true'">true</JsonSerializerIsReflectionEnabledByDefault>
     <BuiltInComInteropSupport Condition="'$(PublishTrimmed)' == 'true'">true</BuiltInComInteropSupport>
-    <DefineConstants Condition="'$(EnableVideo)' == 'false'">$(DefineConstants);AUDIO_ONLY</DefineConstants>
-    <OutputPath Condition="'$(EnableVideo)' == 'false' and '$(Edition)' == 'intl'">bin\intl-audio\$(Configuration)\</OutputPath>
-    <OutputPath Condition="'$(EnableVideo)' == 'false' and '$(Edition)' != 'intl'">bin\audio\$(Configuration)\</OutputPath>
-    <OutputPath Condition="'$(EnableVideo)' != 'false' and '$(Edition)' == 'intl'">bin\intl\$(Configuration)\</OutputPath>
+    <OutputPath Condition="'$(Edition)' == 'intl'">bin\intl\$(Configuration)\</OutputPath>
+    <!-- AOT 发布不需要原生调试符号；否则链接阶段会产出 ~100MB 的 SubCraft.pdb 并复制进发布目录。 -->
+    <NativeDebugSymbols Condition="'$(PublishAot)' == 'true'">false</NativeDebugSymbols>
   </PropertyGroup>
 
   <ItemGroup>
@@ -44,17 +41,9 @@
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="LibVLCSharp" />
     <PackageReference Include="NAudio" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(EnableVideo)' != 'false'">
-    <PackageReference Include="LibVLCSharp" />
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(EnableVideo)' == 'false'">
-    <Compile Remove="Services\LibVlcMediaPlayback.cs" />
-    <Compile Remove="Services\LibVlcRuntimeLocator.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -66,8 +55,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\..\subcraft.$(Edition).json" Link="subcraft.json" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="Assets\Lang\*.json" Link="lang\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 版本档与语言表嵌入程序集，运行时从资源读取，发布后无外部 JSON 可篡改。 -->
+    <EmbeddedResource Include="..\..\subcraft.$(Edition).json" LogicalName="SubCraft.Resources.subcraft.json" />
+    <EmbeddedResource Include="Assets\Lang\*.json" LogicalName="SubCraft.Resources.lang.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <Target Name="RemovePublishSymbols" AfterTargets="Publish" Condition="'$(Configuration)' == 'Release'">

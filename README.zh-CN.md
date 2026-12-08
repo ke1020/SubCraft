@@ -7,7 +7,7 @@
 
 SubCraft 是一个本地字幕编辑器：打开已有字幕，对照视频或音频预览，在列表与时间轴上精修文本和时轴，再导出为 SRT / WebVTT / ASS。基于 Avalonia 12 + .NET 10，采用 MVVM 架构；提供中国版（默认中文）和国际版（默认英文）两种版本档。
 
-> 当前版本 0.1.1。SubCraft 本身**不提供语音识别、字幕生成或 AI 翻译**，它负责把已有字幕调准、调好、导出。
+> 当前版本 0.1.2。SubCraft 本身**不提供语音识别、字幕生成或 AI 翻译**，它负责把已有字幕调准、调好、导出。
 
 发布记录见 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -96,14 +96,14 @@ Web 版：<https://gitee.com/xkpro/sub-craft-web>（镜像：<https://github.com
 3. `%LOCALAPPDATA%\SubCraft\runtime\libvlc\<rid>`
 4. Linux 下尝试系统的 `libvlc.so.5` / `libvlc.so`
 
-官方发布包（视频版）已内置裁剪后的 LibVLC 运行时，开箱即用。若自行构建，可先用安装器 CLI 准备运行时：
+官方发布包已内置裁剪后的 LibVLC 运行时，开箱即用。若自行构建，可先用安装器 CLI 准备运行时：
 
 ```powershell
 dotnet run --project src/SubCraft.Installer -- list
 dotnet run --project src/SubCraft.Installer -- install win-x64
 ```
 
-纯音频场景下可使用音频版（不含 LibVLC；音频回退基于 NAudio，目前仅 Windows）。没有可用后端时视频无法解码，但字幕编辑仍可正常进行。除「检查更新」和安装器下载 LibVLC 外，应用不会访问网络。
+视频通过动态加载的 LibVLC 运行时播放（见 `src/SubCraft.Installer`）。没有可用后端时视频无法解码，但字幕编辑仍可正常进行。除「检查更新」和安装器下载 LibVLC 外，应用不会访问网络。
 
 ## 从源码构建
 
@@ -127,23 +127,22 @@ dotnet run --project src/SubCraft.App
 | 属性 | 取值 | 说明 |
 | --- | --- | --- |
 | `Edition` | `cn`（默认）/ `intl` | 版本档，决定默认语言、官网与更新配置 |
-| `EnableVideo` | `true`（默认）/ `false` | 关闭后为纯音频版，程序集名改为 `SubCraft.Audio` |
 
-例如：`dotnet build src/SubCraft.App -p:Edition=intl -p:EnableVideo=false`。
+例如：`dotnet build src/SubCraft.App -p:Edition=intl`。
 
 ## 发布
 
-`publish.ps1` 默认为自包含发布，每个目标平台生成 4 个文件夹：`cn-video`、`cn-audio`、`intl-video`、`intl-audio`，输出到 `publish\<rid>\<版本>`。视频版会自动复制并安装目录中的 LibVLC 插件，音频版不依赖 LibVLC。
+`publish.ps1` 默认为自包含发布，每个目标平台生成 2 个文件夹：`cn`、`intl`，输出到 `publish\<rid>\<版本>`。两者都会自动复制 LibVLC 插件到包内。
 
 ```powershell
-./publish.ps1                              # win-x64，全部版本，自包含
+./publish.ps1                              # win-x64，两个版本档，自包含
 ./publish.ps1 -Rids win-x64 -Zip           # 额外生成 zip 便携包
-./publish.ps1 -Edition intl -Kind audio    # 只发国际版音频版
+./publish.ps1 -Edition intl                # 只发国际版
 ./publish.ps1 -FrameworkDependent          # 依赖 .NET 运行时，体积更小
 ./publish.ps1 -PublishTrimmed:$false -Zip  # 关闭裁切（默认开启）
 ```
 
-可用参数：`-Rids`、`-Edition`、`-Kind`、`-FrameworkDependent`、`-PublishTrimmed`（默认开启，传 `-PublishTrimmed:$false` 关闭）、`-OutputRoot`、`-LibVlcRoot`、`-Zip`。发布产物是「文件夹 + 可选 zip」的便携形态，解压后运行其中的主程序即可。
+可用参数：`-Rids`、`-Edition`、`-FrameworkDependent`、`-PublishTrimmed`（默认开启，传 `-PublishTrimmed:$false` 关闭）、`-OutputRoot`、`-LibVlcRoot`、`-Zip`。发布产物是「文件夹 + 可选 zip」的便携形态，解压后运行其中的主程序即可。
 
 推送到 `v*` 标签会触发 GitHub Actions 自动打包：`package.yml` 先用安装器准备 LibVLC 运行时，再执行 `./publish.ps1 -Rids win-x64 -Zip`，四个 zip 作为 Release 附件发布；也可在 Actions 页面手动运行，并可在关闭裁切后重新打包。
 
@@ -151,7 +150,7 @@ dotnet run --project src/SubCraft.App
 
 - 不支持语音识别/字幕生成/AI 翻译。
 - ASS 导入会丢弃原有样式与覆盖标签，重新导出统一使用当前设置的一套样式；不支持导出 SSA。
-- 视频播放依赖 LibVLC；纯音频回退仅 Windows 可用。
+- 播放依赖 LibVLC；不可用时会降级为静音预览，只保留字幕编辑能力。
 - 没有全局热键、托盘常驻、自动保存或批量处理；快捷键仅在窗口内生效，撤销栈不持久化。
 - 时间轴长度取已加载媒体时长与字幕末条结束时间中较长的一个；两者都未加载时为空。
 

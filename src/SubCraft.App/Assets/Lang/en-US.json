@@ -34,7 +34,6 @@
   "Window.Maximize": "Maximize",
   "Window.Close": "Close",
   "Empty.DropMedia": "Drop a video or audio file to start",
-  "Empty.DropAudio": "Drop an audio file to start",
   "Drop.ReleaseHint": "Drop to load file",
   "Empty.ImportSubtitle": "Or import subtitles only: click “Open subtitles” in the top right",
   "Audio.Placeholder": "Audio only · subtitle overlay preview",

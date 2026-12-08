@@ -20,20 +20,13 @@ SubCraft is a local subtitle editor: open an existing subtitle file, review it a
 The international build is distributed through GitHub Releases only.
 
 1. Open <https://github.com/ke1020/SubCraft/releases/latest>.
-2. Download the latest Windows x64 package: the Full build for video, or the Lite build for audio only.
+2. Download the latest Windows x64 package (the China edition is `cn`, the international edition is `intl`).
 3. Extract the archive to any folder — no installer is required.
-
-### Full and Lite builds
-
-| Package | Description |
-| --- | --- |
-| Full | Includes video playback, works out of the box. Recommended |
-| Lite | Smaller download, audio playback only. Ideal for audio-only subtitles |
 
 ### Installation steps
 
 1. Extract the archive to a normal folder, for example `D:\Apps\SubCraft`.
-2. Run `SubCraft.exe` from the folder (`SubCraft.Audio.exe` for the Lite build).
+2. Run `SubCraft.exe` from the folder.
 3. If Windows warns about an unknown publisher, choose "More info" → "Run anyway".
 
 ### Uninstall and cleanup
@@ -158,7 +151,7 @@ All settings are saved automatically and restored on the next launch, in `%APPDA
 
 **1. The video picture won't play?**
 
-Make sure you downloaded the Full package (it bundles the video decoding runtime). The Lite package supports audio only. If decoding is unavailable, the app falls back to a silent preview — subtitle editing keeps working.
+Make sure the package is complete: `libvlc\win-x64` next to `SubCraft.exe` must contain `libvlc.dll` and the `plugins` folder. If decoding is unavailable, the app falls back to a silent preview — subtitle editing keeps working.
 
 **2. Picture but no sound, or sound but no picture?**
 

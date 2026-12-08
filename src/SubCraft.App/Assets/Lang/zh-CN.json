@@ -34,7 +34,6 @@
   "Window.Maximize": "最大化",
   "Window.Close": "关闭",
   "Empty.DropMedia": "拖入视频或音频文件开始编辑",
-  "Empty.DropAudio": "拖入音频文件开始编辑",
   "Drop.ReleaseHint": "松开以载入文件",
   "Empty.ImportSubtitle": "也可以只导入字幕：点击右上角「打开字幕」",
   "Audio.Placeholder": "仅音频文件 · 字幕叠加预览",
