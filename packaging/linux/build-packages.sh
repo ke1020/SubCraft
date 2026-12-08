@@ -56,7 +56,8 @@ fi
 
 # 没有自带运行时（或自带运行时加载失败）时，安装脚本在 /opt/subcraft 补出系统 libvlc 的软链：
 # .NET 按可执行文件目录找库，而发行版的 vlc 包只提供 libvlc.so.5。
-mkdir -p "$stage/opt/subcraft/tools"install -m 755 "$here/link-libvlc.sh" "$stage/opt/subcraft/tools/link-libvlc.sh"
+mkdir -p "$stage/opt/subcraft/tools"
+install -m 755 "$here/link-libvlc.sh" "$stage/opt/subcraft/tools/link-libvlc.sh"
 install -m 755 "$here/subcraft-launcher.sh" "$stage/usr/bin/subcraft"
 install -m 644 "$here/subcraft.desktop" "$stage/usr/share/applications/subcraft.desktop"
 install -m 644 "$icon" "$stage/usr/share/pixmaps/subcraft.png"
