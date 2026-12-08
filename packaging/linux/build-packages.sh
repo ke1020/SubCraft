@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# 把 dotnet publish 的 linux-x64 产物打成 deb 与 rpm。
+# 用法：build-packages.sh <publish-dir> <version> <edition: cn|intl> <out-dir>
+# 依赖：dpkg-deb（dpkg）、rpmbuild（rpm），都在构建机上，产物不带第三方打包工具。
+set -euo pipefail
+
+publish_dir=${1:?缺少 publish 目录}
+version=${2:?缺少版本号}
+edition=${3:?缺少版本档（cn / intl）}
+out_dir=${4:?缺少输出目录}
+
+case "$edition" in
+  cn)
+    summary='SubCraft subtitle editor (China edition)'
+    conflict='subcraft-intl'
+    ;;
+  intl)
+    summary='SubCraft subtitle editor (International edition)'
+    conflict='subcraft-cn'
+    ;;
+  *)
+    echo "未知版本档：$edition" >&2
+    exit 1
+    ;;
+esac
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+repo=$(cd "$here/../.." && pwd)
+icon="$repo/src/SubCraft.App/Assets/icons/logo3.png"
+pkg="subcraft-$edition"
+
+[[ -x "$publish_dir/SubCraft" ]] || { echo "找不到可执行文件：$publish_dir/SubCraft" >&2; exit 1; }
+[[ -f "$icon" ]] || { echo "找不到图标：$icon" >&2; exit 1; }
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+# 统一布局：/opt/subcraft 放程序，/usr/bin/subcraft 为入口，
+# .desktop 与图标进 share，安装后可直接从应用菜单启动。
+stage="$work/stage"
+mkdir -p "$stage/opt/subcraft" "$stage/usr/bin" "$stage/usr/share/applications" \
+         "$stage/usr/share/pixmaps" "$stage/DEBIAN"
+cp -a "$publish_dir"/. "$stage/opt/subcraft/"
+chmod 755 "$stage/opt/subcraft/SubCraft"
+ln -s /opt/subcraft/SubCraft "$stage/usr/bin/subcraft"
+install -m 644 "$here/subcraft.desktop" "$stage/usr/share/applications/subcraft.desktop"
+install -m 644 "$icon" "$stage/usr/share/pixmaps/subcraft.png"
+
+mkdir -p "$out_dir"
+
+# ---------- deb ----------
+installed_kb=$(du -sk "$stage/opt" | cut -f1)
+sed -e "s|@PACKAGE@|$pkg|g" \
+    -e "s|@VERSION@|$version|g" \
+    -e "s|@ARCH@|amd64|g" \
+    -e "s|@SIZE@|$installed_kb|g" \
+    -e "s|@SUMMARY@|$summary|g" \
+    -e "s|@CONFLICT@|$conflict|g" \
+    "$here/control.in" > "$stage/DEBIAN/control"
+
+dpkg-deb --root-owner-group --build "$stage" "$out_dir/${pkg}_${version}_amd64.deb"
+
+# ---------- rpm ----------
+# rpm 用 %install 把内容复制进 buildroot，这里只准备与 deb 相同的文件树（不含 DEBIAN）。
+rpm_sources="$work/sources"
+mkdir -p "$rpm_sources"
+cp -a "$stage/opt" "$stage/usr" "$rpm_sources/"
+
+topdir="$work/topdir"
+mkdir -p "$topdir"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
+sed -e "s|@PACKAGE@|$pkg|g" \
+    -e "s|@VERSION@|$version|g" \
+    -e "s|@SUMMARY@|$summary|g" \
+    -e "s|@CONFLICT@|$conflict|g" \
+    -e "s|@DATE@|$(LC_ALL=C date '+%a %b %d %Y')|g" \
+    "$here/subcraft.spec.in" > "$topdir/SPECS/${pkg}.spec"
+
+rpmbuild -bb --define "_topdir $topdir" --define "_sourcedir $rpm_sources" \
+         "$topdir/SPECS/${pkg}.spec" >/dev/null
+
+find "$topdir/RPMS" -name '*.rpm' -exec cp {} "$out_dir/" \;
+
+echo "已生成："
+ls -1 "$out_dir"

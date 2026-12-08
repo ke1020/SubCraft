@@ -6,6 +6,10 @@ SubCraft 的重要变更都记录在此文件。
 
 ## [0.1.2] - 2026-12-08
 
+### 新增
+
+- 提供 Linux x64 的 deb 与 rpm 安装包（NativeAOT 构建，安装后可用 `subcraft` 命令或应用菜单启动）；`package.yml` 新增 `linux` 任务，Linux 包与 Windows 包附到同一个 Release。
+
 ### 移除
 
 - 发布产物精简为中国版与国际版两个包。此前额外的轻量包在 NativeAOT 下无法解码 mp3 与 mp4 等格式（NAudio 依赖 AOT 不支持的 COM 与非 blittable 结构体编组），实际只能打开 wav/aiff，因此不再发布。

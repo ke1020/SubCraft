@@ -10,7 +10,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AllowedReferenceRelatedFileExtensions Condition="'$(Configuration)' == 'Release'">.xml</AllowedReferenceRelatedFileExtensions>
     <JsonSerializerIsReflectionEnabledByDefault Condition="'$(PublishTrimmed)' == 'true'">true</JsonSerializerIsReflectionEnabledByDefault>
-    <BuiltInComInteropSupport Condition="'$(PublishTrimmed)' == 'true'">true</BuiltInComInteropSupport>
+    <BuiltInComInteropSupport Condition="'$(PublishTrimmed)' == 'true' and $([MSBuild]::IsOSPlatform('Windows'))">true</BuiltInComInteropSupport>
     <OutputPath Condition="'$(Edition)' == 'intl'">bin\intl\$(Configuration)\</OutputPath>
     <!-- AOT 发布不需要原生调试符号；否则链接阶段会产出 ~100MB 的 SubCraft.pdb 并复制进发布目录。 -->
     <NativeDebugSymbols Condition="'$(PublishAot)' == 'true'">false</NativeDebugSymbols>

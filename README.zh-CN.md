@@ -5,7 +5,7 @@
 [![Release](https://img.shields.io/github/v/release/ke1020/SubCraft?display_name=tag&sort=semver)](https://github.com/ke1020/SubCraft/releases)
 [![License](https://img.shields.io/github/license/ke1020/SubCraft)](LICENSE)
 
-SubCraft 是一个本地字幕编辑器：打开已有字幕，对照视频或音频预览，在列表与时间轴上精修文本和时轴，再导出为 SRT / WebVTT / ASS。基于 Avalonia 12 + .NET 10，采用 MVVM 架构；提供中国版（默认中文）和国际版（默认英文）两种版本档。
+SubCraft 是一个本地字幕编辑器：打开已有字幕，对照视频或音频预览，在列表与时间轴上精修文本和时轴，再导出为 SRT / WebVTT / ASS。基于 Avalonia 12 + .NET 10，采用 MVVM 架构；提供中国版（默认中文）和国际版（默认英文）两种版本档，安装包覆盖 Windows 10/11 x64（zip）与 Linux x64（deb / rpm）。
 
 > 当前版本 0.1.2。SubCraft 本身**不提供语音识别、字幕生成或 AI 翻译**，它负责把已有字幕调准、调好、导出。
 
@@ -132,19 +132,25 @@ dotnet run --project src/SubCraft.App
 
 ## 发布
 
-`publish.ps1` 默认为自包含发布，每个目标平台生成 2 个文件夹：`cn`、`intl`，输出到 `publish\<rid>\<版本>`。两者都会自动复制 LibVLC 插件到包内。
+`packaging/windows/publish.ps1` 默认为自包含发布，每个目标平台生成 2 个文件夹：`cn`、`intl`，输出到 `publish\<rid>\<版本>`。两者都会自动复制 LibVLC 插件到包内。
 
 ```powershell
-./publish.ps1                              # win-x64，两个版本档，自包含
-./publish.ps1 -Rids win-x64 -Zip           # 额外生成 zip 便携包
-./publish.ps1 -Edition intl                # 只发国际版
-./publish.ps1 -FrameworkDependent          # 依赖 .NET 运行时，体积更小
-./publish.ps1 -PublishTrimmed:$false -Zip  # 关闭裁切（默认开启）
+./packaging/windows/publish.ps1                              # win-x64，两个版本档，自包含
+./packaging/windows/publish.ps1 -Rids win-x64 -Zip           # 额外生成 zip 便携包
+./packaging/windows/publish.ps1 -Edition intl                # 只发国际版
+./packaging/windows/publish.ps1 -FrameworkDependent          # 依赖 .NET 运行时，体积更小
+./packaging/windows/publish.ps1 -PublishTrimmed:$false -Zip  # 关闭裁切（默认开启）
 ```
 
 可用参数：`-Rids`、`-Edition`、`-FrameworkDependent`、`-PublishTrimmed`（默认开启，传 `-PublishTrimmed:$false` 关闭）、`-OutputRoot`、`-LibVlcRoot`、`-Zip`。发布产物是「文件夹 + 可选 zip」的便携形态，解压后运行其中的主程序即可。
 
-推送到 `v*` 标签会触发 GitHub Actions 自动打包：`package.yml` 先用安装器准备 LibVLC 运行时，再执行 `./publish.ps1 -Rids win-x64 -Zip`，四个 zip 作为 Release 附件发布；也可在 Actions 页面手动运行，并可在关闭裁切后重新打包。
+Linux 的 deb/rpm 需要在 Linux 上完成 NativeAOT 链接，因此由 CI 构建。本地在 Linux 上可执行：
+
+```bash
+dotnet publish src/SubCraft.App -c Release -r linux-x64 --self-contained true -p:Edition=cn -p:PublishAot=true -o out/cn
+./packaging/linux/build-packages.sh out/cn 0.1.2 cn dist   # 产出 subcraft-cn_0.1.2_amd64.deb 与 subcraft-cn-0.1.2-1.x86_64.rpm```
+
+推送到 `v*` 标签会触发 GitHub Actions 自动打包：`linux` 任务为两个版本档发布 linux-x64 并生成 deb/rpm，`windows` 任务用安装器准备 LibVLC 运行时后执行 `./packaging/windows/publish.ps1 -Rids win-x64 -Zip`，全部资产（两个 zip + 每种格式两个 Linux 包）附到同一个 Release；也可在 Actions 页面手动运行，并可在关闭裁切后重新打包。
 
 ## 已知限制
 

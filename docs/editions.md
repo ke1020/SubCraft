@@ -13,11 +13,24 @@ The UI language can be switched in Settings at any time, and both editions inclu
 
 ## Packages
 
-Every release ships two portable Windows 10/11 x64 packages:
+### Windows 10/11 x64
+
+Every release ships two portable packages; extract the zip and run `SubCraft.exe`:
 
 | Package | Edition |
 | --- | --- |
 | `subcraft-cn-win-x64-<version>.zip` | China |
 | `subcraft-intl-win-x64-<version>.zip` | International |
 
-Both bundle LibVLC, so video and audio play out of the box. All packages are portable: extract the zip and run `SubCraft.exe`.
+Both bundle LibVLC, so video and audio play out of the box.
+
+### Linux x64
+
+Available as deb and rpm, started from the application menu or the `subcraft` command:
+
+| Package | Edition |
+| --- | --- |
+| `subcraft-cn_<version>_amd64.deb` / `subcraft-cn-<version>-1.x86_64.rpm` | China |
+| `subcraft-intl_<version>_amd64.deb` / `subcraft-intl-<version>-1.x86_64.rpm` | International |
+
+The Linux packages do not bundle LibVLC: video preview needs the system runtime (`libvlc5` on Debian/Ubuntu, `vlc` from RPM Fusion on Fedora). Without it the app still edits subtitles, just without picture or sound.

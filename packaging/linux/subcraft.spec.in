@@ -1,0 +1,33 @@
+Name: @PACKAGE@
+Version: @VERSION@
+Release: 1%{?dist}
+Summary: @SUMMARY@
+License: Apache-2.0
+URL: https://github.com/ke1020/SubCraft
+BuildArch: x86_64
+Recommends: vlc-core
+Conflicts: @CONFLICT@
+# 程序是 NativeAOT 单文件，交由发行版依赖声明，不在这里自动扫描 ELF 依赖
+AutoReqProv: no
+
+%description
+SubCraft is a local subtitle editor for checking and polishing existing
+subtitle files against media playback.
+
+Video preview needs the system LibVLC runtime (install VLC from your
+distribution repository). Without it the app still runs and subtitle
+editing keeps working.
+
+%install
+mkdir -p %{buildroot}
+cp -a %{_sourcedir}/. %{buildroot}/
+
+%files
+/opt/subcraft
+%{_bindir}/subcraft
+%{_datadir}/applications/subcraft.desktop
+%{_datadir}/pixmaps/subcraft.png
+
+%changelog
+* @DATE@ SubCraft Maintainers <ke1020@users.noreply.github.com> - @VERSION@-1
+- Automated package for @VERSION@.

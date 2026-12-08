@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [0.1.2] - 2026-12-08
 
+### Added
+
+- Linux x64 packages in deb and rpm format (NativeAOT builds, launched from the application menu or the `subcraft` command); `package.yml` gains a `linux` job and attaches the Linux packages to the same release as the Windows zips.
+
 ### Removed
 
 - Releases now ship one package per edition (China and International). The extra lightweight package is gone: under NativeAOT it could not decode MP3 or MP4 audio (NAudio needs COM and non-blittable struct marshalling, which AOT does not support), so it only worked for WAV/AIFF.

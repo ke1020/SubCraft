@@ -37,11 +37,11 @@
   额外为每个版本生成同名 .zip 压缩包。
 
 .EXAMPLE
-  ./publish.ps1
-  ./publish.ps1 -Rids win-x64 -Zip
-  ./publish.ps1 -FrameworkDependent
-  ./publish.ps1 -Edition intl
-  ./publish.ps1 -PublishTrimmed:$false -Zip  # 关闭裁切
+  ./packaging/windows/publish.ps1
+  ./packaging/windows/publish.ps1 -Rids win-x64 -Zip
+  ./packaging/windows/publish.ps1 -FrameworkDependent
+  ./packaging/windows/publish.ps1 -Edition intl
+  ./packaging/windows/publish.ps1 -PublishTrimmed:$false -Zip  # 关闭裁切
 #>
 param(
   [string[]]$Rids = @('win-x64'),
@@ -63,7 +63,7 @@ if ($PublishAot -and ${env:ProgramFiles(x86)}) {
   }
 }
 
-$root = $PSScriptRoot
+$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $project = Join-Path $root 'src\SubCraft.App\SubCraft.App.csproj'
 if (-not (Test-Path $project)) { throw "找不到 $project" }
 if (-not $OutputRoot) { $OutputRoot = Join-Path $root 'publish' }

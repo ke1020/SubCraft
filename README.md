@@ -5,7 +5,7 @@ English | [简体中文](README.zh-CN.md)
 [![Release](https://img.shields.io/github/v/release/ke1020/SubCraft?display_name=tag&sort=semver)](https://github.com/ke1020/SubCraft/releases)
 [![License](https://img.shields.io/github/license/ke1020/SubCraft)](LICENSE)
 
-SubCraft is a local subtitle editor: open an existing subtitle file, check it against video or audio playback, fine-tune the text and timing in the list and on the timeline, then export to SRT / WebVTT / ASS. It is built with Avalonia 12 + .NET 10 on MVVM and ships as two editions: China (Chinese UI by default) and International (English UI by default).
+SubCraft is a local subtitle editor: open an existing subtitle file, check it against video or audio playback, fine-tune the text and timing in the list and on the timeline, then export to SRT / WebVTT / ASS. It is built with Avalonia 12 + .NET 10 on MVVM and ships as two editions: China (Chinese UI by default) and International (English UI by default). Packages are available for Windows 10/11 x64 (zip) and Linux x64 (deb / rpm).
 
 > Current version 0.1.2. SubCraft does **not** do speech recognition, subtitle generation or AI translation; it is here to make subtitles you already have accurate and pleasant to read.
 
@@ -132,19 +132,26 @@ Example: `dotnet build src/SubCraft.App -p:Edition=intl`.
 
 ## Publishing
 
-`publish.ps1` produces self-contained builds by default and creates two folders per target platform: `cn` and `intl`, written to `publish\<rid>\<edition>`. LibVLC plugins are copied into each package.
+`packaging/windows/publish.ps1` produces self-contained builds by default and creates two folders per target platform: `cn` and `intl`, written to `publish\<rid>\<edition>`. LibVLC plugins are copied into each package.
 
 ```powershell
-./publish.ps1                              # win-x64, both editions, self-contained
-./publish.ps1 -Rids win-x64 -Zip           # also produce portable zip packages
-./publish.ps1 -Edition intl                # international edition only
-./publish.ps1 -FrameworkDependent          # framework-dependent, smaller download
-./publish.ps1 -PublishTrimmed:$false -Zip  # disable trimming (enabled by default)
+./packaging/windows/publish.ps1                              # win-x64, both editions, self-contained
+./packaging/windows/publish.ps1 -Rids win-x64 -Zip           # also produce portable zip packages
+./packaging/windows/publish.ps1 -Edition intl                # international edition only
+./packaging/windows/publish.ps1 -FrameworkDependent          # framework-dependent, smaller download
+./packaging/windows/publish.ps1 -PublishTrimmed:$false -Zip  # disable trimming (enabled by default)
 ```
 
-Available parameters: `-Rids`, `-Edition`, `-Kind`, `-FrameworkDependent`, `-PublishTrimmed` (on by default; pass `-PublishTrimmed:$false` to disable), `-OutputRoot`, `-LibVlcRoot`, `-Zip`. Output is a portable "folder + optional zip"; unzip and run the executable inside.
+Available parameters: `-Rids`, `-Edition`, `-FrameworkDependent`, `-PublishTrimmed` (on by default; pass `-PublishTrimmed:$false` to disable), `-OutputRoot`, `-LibVlcRoot`, `-Zip`. Output is a portable "folder + optional zip"; unzip and run the executable inside.
 
-Pushing a `v*` tag triggers the GitHub Actions packaging workflow (`package.yml`): it prepares the LibVLC runtime with the installer, runs `./publish.ps1 -Rids win-x64 -Zip`, and publishes the four zips as release assets. You can also run it manually from the Actions page, with trimming optionally disabled.
+Linux deb/rpm packages need NativeAOT linking on Linux, so they are built by CI. Locally on a Linux host:
+
+```bash
+dotnet publish src/SubCraft.App -c Release -r linux-x64 --self-contained true -p:Edition=cn -p:PublishAot=true -o out/cn
+./packaging/linux/build-packages.sh out/cn 0.1.2 cn dist   # writes subcraft-cn_0.1.2_amd64.deb and subcraft-cn-0.1.2-1.x86_64.rpm
+```
+
+Pushing a `v*` tag triggers the GitHub Actions packaging workflow (`package.yml`): the `linux` job publishes both editions for linux-x64 and builds deb/rpm, the `windows` job prepares the LibVLC runtime and runs `./packaging/windows/publish.ps1 -Rids win-x64 -Zip`, and all assets (two Windows zips, two deb, two rpm) are attached to the same release. You can also run it manually from the Actions page, with trimming optionally disabled.
 
 ## Known limitations
 
