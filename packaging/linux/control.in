@@ -5,7 +5,7 @@ Priority: optional
 Architecture: @ARCH@
 Installed-Size: @SIZE@
 Maintainer: SubCraft Maintainers <ke1020@users.noreply.github.com>
-Depends: libicu72 | libicu74 | libicu, libx11-6, libice6, libsm6, libfontconfig1, libfreetype6, libglib2.0-0
+Depends: libicu72 | libicu74 | libicu76 | libicu78 | libicu, libx11-6, libice6, libsm6, libfontconfig1, libfreetype6, libglib2.0-0
 Recommends: libvlc5, vlc-plugin-base
 Conflicts: @CONFLICT@
 Homepage: https://github.com/ke1020/SubCraft

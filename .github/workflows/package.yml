@@ -20,7 +20,9 @@ concurrency:
 
 jobs:
   linux:
-    runs-on: ubuntu-latest
+    # 固定 24.04：NativeAOT 产物会带构建机的 glibc 版本下限，
+    # ubuntu-latest 已经滚到 26.04，打出来的包在 24.04 及更老的发行版上装不了。
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
