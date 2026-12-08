@@ -17,12 +17,8 @@ internal static class LibVlcProbe
 
         foreach (var name in new[] { "libvlc", "libvlc.so", "libvlc.so.5", "libvlccore.so.9" })
         {
-            var loaded = NativeLibrary.TryLoad(name, out var handle);
-            Console.WriteLine($".NET 加载 {name}：{(loaded ? "成功" : "失败")}");
-            if (loaded)
-            {
-                NativeLibrary.Free(handle);
-            }
+            Report($"裸库名 {name}", name);
+            Report($"程序目录 {name}", Path.Combine(AppContext.BaseDirectory, name));
         }
 
         DumpDlopenErrors();
@@ -44,6 +40,17 @@ internal static class LibVlcProbe
         {
             Console.WriteLine($"LibVLC 初始化：失败 {ex.GetType().FullName}：{ex.Message}");
             return 1;
+        }
+    }
+
+    /// <summary>裸库名要走 ldconfig / LD_LIBRARY_PATH，绝对路径对应 .NET 在程序目录的探测。</summary>
+    private static void Report(string label, string library)
+    {
+        var loaded = NativeLibrary.TryLoad(library, out var handle);
+        Console.WriteLine($".NET 加载 {label}：{(loaded ? "成功" : "失败")}");
+        if (loaded)
+        {
+            NativeLibrary.Free(handle);
         }
     }
 
