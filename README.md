@@ -98,7 +98,7 @@ Video decoding uses the LibVLC native runtime (loaded dynamically, never statica
 
 The deb and rpm packages create `libvlc.so` / `libvlc.so.5` / `libvlc` symlinks inside `/opt/subcraft` at install time (`packaging/linux/link-libvlc.sh`, re-run by the launcher so it also heals when VLC is installed later). .NET resolves `DllImport("libvlc")` against the executable's directory, while distribution VLC packages only ship the versioned `libvlc.so.5`; the unversioned name comes with the `-devel` package. Launching `/opt/subcraft/SubCraft` directly therefore works too.
 
-On Fedora, H.264/AAC playback additionally needs the RPM Fusion `vlc-plugins-freeworld` package (or `libavcodec-freeworld`); Fedora's own VLC plugin packages omit those decoders.
+On Fedora, H.264/AAC playback additionally needs RPM Fusion's freeworld codecs: the rpm recommends `libavcodec-freeworld`, which replaces the `ffmpeg-free` build that ships no H.264/HEVC decoders. If the weak dependency is skipped (it conflicts with an installed `libavcodec-free`), install it by hand with `sudo dnf install libavcodec-freeworld --allowerasing`.
 
 To diagnose a machine where video still will not decode, run `subcraft --libvlc-probe`: it prints the version, `LD_LIBRARY_PATH`, the loader's own error for each candidate library name, the located runtime, and whether LibVLC initializes. It exits with a non-zero status when initialization fails, so CI runs it against the freshly built deb.
 

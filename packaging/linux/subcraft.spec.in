@@ -6,6 +6,9 @@ License: Apache-2.0
 URL: https://github.com/ke1020/SubCraft
 BuildArch: x86_64
 Recommends: vlc-plugins-base
+# Fedora/RPM Fusion 的 VLC 链接的是 ffmpeg-free，不含 H.264/HEVC 解码器；
+# 换成 freeworld 版 libavcodec 后 VLC 自带的 avcodec 插件即可解这些编码。
+Recommends: libavcodec-freeworld
 Conflicts: @CONFLICT@
 # 程序是 NativeAOT 单文件，交由发行版依赖声明，不在这里自动扫描 ELF 依赖
 AutoReqProv: no

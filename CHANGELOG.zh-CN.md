@@ -17,7 +17,7 @@ SubCraft 的重要变更都记录在此文件。
 ### 修复
 
 - LibVLC 不可用时的 NAudio 回退路径在 NativeAOT 下不再崩溃：改用自维护 WAVEHDR 的 winmm 输出；播放到结尾时位置能到总时长。
-- Linux 安装包装好后打开视频提示「无法解码」：发行版的 VLC 包只提供 `libvlc.so.5`，而 .NET 解析 `DllImport("libvlc")` 时按可执行文件目录找库，现在由安装脚本（`/opt/subcraft/tools/link-libvlc.sh`）在 `/opt/subcraft` 补出无版本号的软链，入口脚本每次启动再跑一次以便 VLC 晚装也能自愈；视频组件不可用时的提示改为指向安装系统 VLC 并带上具体原因。Fedora 上的 H.264/AAC 解码另需 RPM Fusion 的 `vlc-plugins-freeworld`。
+- Linux 安装包装好后打开视频提示「无法解码」：发行版的 VLC 包只提供 `libvlc.so.5`，而 .NET 解析 `DllImport("libvlc")` 时按可执行文件目录找库，现在由安装脚本（`/opt/subcraft/tools/link-libvlc.sh`）在 `/opt/subcraft` 补出无版本号的软链，入口脚本每次启动再跑一次以便 VLC 晚装也能自愈；视频组件不可用时的提示改为指向安装系统 VLC 并带上具体原因。Fedora 上的 H.264/HEVC 解码由 rpm 的弱依赖 `libavcodec-freeworld` 自动装上（被冲突跳过时用 `sudo dnf install libavcodec-freeworld --allowerasing`）。
 - 新增 `subcraft --libvlc-probe` 自检命令：打印版本、`LD_LIBRARY_PATH`、各候选库名的加载器报错、运行时定位与 LibVLC 初始化结果；后端不可用时的界面提示会带上具体原因。CI 装包后用它验证 Linux 包能加载系统 LibVLC。
 
 ## [0.1.1] - 2026-12-05
