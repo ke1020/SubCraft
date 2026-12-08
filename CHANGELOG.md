@@ -4,6 +4,16 @@ All notable changes to SubCraft are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.2] - 2026-12-08
+
+### Removed
+
+- Releases now ship one package per edition (China and International). The extra lightweight package is gone: under NativeAOT it could not decode MP3 or MP4 audio (NAudio needs COM and non-blittable struct marshalling, which AOT does not support), so it only worked for WAV/AIFF.
+
+### Fixed
+
+- The NAudio fallback used when LibVLC is unavailable no longer crashes under NativeAOT; it writes audio through a winmm output with hand-managed WAVEHDR buffers, and playback position now reaches the full duration at the end of a file.
+
 ## [0.1.1] - 2026-12-05
 
 ### Added
@@ -15,12 +25,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - The China edition checks for updates through a static manifest on Gitee (`update.json`) instead of the GitHub release API; manifests may carry `publishedAt`.
-- Update downloads prefer the package matching the current edition, and the `video` package within that edition.
+- Update downloads prefer the package matching the current edition.
 - The documentation now says "China edition" instead of "domestic edition".
 
 ### Fixed
 
-- The international edition's update link no longer points at the China audio package.
+- The international edition's update link no longer points at another edition's package.
 
 ## [0.1.0] - 2026-12-04
 
@@ -31,7 +41,7 @@ First public release.
 - Subtitle editing: import `.srt` / `.vtt` / `.ass` / `.ssa` / `.txt`, edit index, start/end time (`hh:mm:ss.fff`) and multi-line text, search, insert and delete cues, with a 60-step undo/redo stack.
 - Export to SRT, WebVTT and ASS in UTF-8, either overwriting the current file or using Save As with a chosen format.
 - Media preview: load video or audio and play it in sync with the subtitles, with play/pause, scrubbing and 0.5×–2× speed.
-- Video playback through the dynamically loaded LibVLC runtime, with an audio-only edition that falls back to NAudio (Windows only).
+- Video playback through the dynamically loaded LibVLC runtime.
 - Timeline editor: click to seek, drag a cue to shift it, drag its edges to change start/end, snapping, mouse-anchored zoom, `Shift + wheel` panning, and keyboard nudging (40 ms / 400 ms steps).
 - Edge auto-scroll: dragging the playhead or a cue to the left/right edge of the timeline scrolls the view continuously.
 - ASS style settings: 8 color schemes plus font (searchable system font dropdown), size, bold, outline, shadow, vertical margin and alignment, previewed live in the video area.
@@ -41,7 +51,7 @@ First public release.
 - Update check using a GitHub "release latest" manifest (`tag_name` / `html_url` / `body` / `assets`).
 - Two editions — China (`cn`, Chinese UI by default) and International (`intl`, English UI by default) — with separate `subcraft.json` edition files and independent settings files.
 - `SubCraft.Installer` CLI for preparing the LibVLC runtime (`list` / `install` / `clean`).
-- `publish.ps1` producing self-contained, trimmed builds for `cn-video`, `cn-audio`, `intl-video` and `intl-audio`, with optional zip packaging.
+- `publish.ps1` producing self-contained, trimmed builds per edition, with optional zip packaging.
 - GitHub Actions packaging workflow: pushing a `v*` tag builds all four zips and attaches them to the release; can also be run manually.
 - End-user documentation in Chinese and English (`docs/end-user-docs/`).
 
@@ -62,5 +72,6 @@ First public release.
 - Deleting a cue selects the adjacent cue instead of jumping back to the first row.
 - Hover/pressed highlighting no longer overrides each other's colors on window buttons.
 
+[0.1.2]: https://github.com/ke1020/SubCraft/releases/tag/v0.1.2
 [0.1.1]: https://github.com/ke1020/SubCraft/releases/tag/v0.1.1
 [0.1.0]: https://github.com/ke1020/SubCraft/releases/tag/v0.1.0
