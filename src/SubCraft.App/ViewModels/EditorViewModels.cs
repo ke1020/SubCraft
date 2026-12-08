@@ -1472,7 +1472,10 @@ public sealed partial class SubtitleEditorViewModel : ViewModelBase, IDisposable
 
             if (!IsAudioLoaded)
             {
-                ErrorMessage = _localization.Get("Error.DecodeAudio");
+                // 视频后端不可用时失败在“加载 LibVLC”这一步，提示装 VLC 比“无法解码音频”更能指明原因。
+                ErrorMessage = IsVideoBackendAvailable
+                    ? _localization.Get("Error.DecodeAudio")
+                    : _localization.Get("Error.NoVideoBackend");
             }
             else if (!IsVideoBackendAvailable)
             {

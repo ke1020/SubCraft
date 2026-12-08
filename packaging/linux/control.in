@@ -6,12 +6,13 @@ Architecture: @ARCH@
 Installed-Size: @SIZE@
 Maintainer: SubCraft Maintainers <ke1020@users.noreply.github.com>
 Depends: libicu72 | libicu74 | libicu, libx11-6, libice6, libsm6, libfontconfig1, libfreetype6, libglib2.0-0
-Recommends: libvlc5
+Recommends: libvlc5, vlc-plugin-base
 Conflicts: @CONFLICT@
 Homepage: https://github.com/ke1020/SubCraft
 Description: @SUMMARY@
  SubCraft is a local subtitle editor for checking and polishing existing
  subtitle files against media playback.
  .
- Video preview needs the system LibVLC runtime; install libvlc5 to enable it.
+ Video preview needs the system LibVLC runtime; install libvlc5 and
+ vlc-plugin-base to enable it.
  Without it the app still runs and subtitle editing keeps working.

@@ -17,6 +17,7 @@ SubCraft 的重要变更都记录在此文件。
 ### 修复
 
 - LibVLC 不可用时的 NAudio 回退路径在 NativeAOT 下不再崩溃：改用自维护 WAVEHDR 的 winmm 输出；播放到结尾时位置能到总时长。
+- Linux 安装包装好后打开视频提示「无法解码」：发行版的 VLC 包只提供 `libvlc.so.5`，而 LibVLCSharp 按不带版本号的库名加载，现把 `/usr/bin/subcraft` 换成启动脚本，自动补出 `libvlc.so` 软链并加入 `LD_LIBRARY_PATH`；视频组件不可用时的提示也改为指向安装系统 VLC。Fedora 上的 H.264/AAC 解码另需 RPM Fusion 的 `vlc-plugins-freeworld`。
 
 ## [0.1.1] - 2026-12-05
 

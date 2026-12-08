@@ -35,14 +35,15 @@ pkg="subcraft-$edition"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# 统一布局：/opt/subcraft 放程序，/usr/bin/subcraft 为入口，
+# 统一布局：/opt/subcraft 放程序，/usr/bin/subcraft 为入口脚本，
 # .desktop 与图标进 share，安装后可直接从应用菜单启动。
 stage="$work/stage"
 mkdir -p "$stage/opt/subcraft" "$stage/usr/bin" "$stage/usr/share/applications" \
          "$stage/usr/share/pixmaps" "$stage/DEBIAN"
 cp -a "$publish_dir"/. "$stage/opt/subcraft/"
 chmod 755 "$stage/opt/subcraft/SubCraft"
-ln -s /opt/subcraft/SubCraft "$stage/usr/bin/subcraft"
+# 入口是脚本而不是软链：发行版的 vlc 包只装 libvlc.so.5，脚本负责补出无版本号的名字。
+install -m 755 "$here/subcraft-launcher.sh" "$stage/usr/bin/subcraft"
 install -m 644 "$here/subcraft.desktop" "$stage/usr/share/applications/subcraft.desktop"
 install -m 644 "$icon" "$stage/usr/share/pixmaps/subcraft.png"
 

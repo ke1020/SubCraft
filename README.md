@@ -96,6 +96,10 @@ Video decoding uses the LibVLC native runtime (loaded dynamically, never statica
 3. `%LOCALAPPDATA%\SubCraft\runtime\libvlc\<rid>`
 4. On Linux, the system `libvlc.so.5` / `libvlc.so`
 
+The deb and rpm packages install `/usr/bin/subcraft` as a small launcher script instead of a symlink: distribution VLC packages only ship the versioned `libvlc.so.5` (the unversioned `libvlc.so` comes with the `-devel` package) while LibVLCSharp loads the library by its bare name, so the launcher links the real library into `~/.cache/subcraft/libvlc` and adds that directory to `LD_LIBRARY_PATH` before starting the app. Launching `/opt/subcraft/SubCraft` directly skips that step.
+
+On Fedora, H.264/AAC playback additionally needs the RPM Fusion `vlc-plugins-freeworld` package (or `libavcodec-freeworld`); Fedora's own VLC plugin packages omit those decoders.
+
 Official release packages bundle a trimmed LibVLC runtime and work out of the box. When building yourself, prepare the runtime with the installer CLI first:
 
 ```powershell
